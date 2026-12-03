@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="ambient"] {
+  --bg-canvas: #090c11;
+  --bg-card: #11161f;
+  --bg-card-elevated: #161d29;
+  --bg-inset: #0b0f16;
+  --border-subtle: rgba(148, 163, 184, 0.12);
+  --border-strong: rgba(148, 163, 184, 0.24);
+  --text-primary: #f4f6fa;
+  --text-secondary: #9aa5b6;
+  --text-muted: #647084;
+  --accent-clock: #f8fafc;
+  --accent-primary: #f59e0b;
+  --accent-sawah: #10b981;
+  --accent-weather: #38bdf8;
+  --accent-danger: #f43f5e;
+  --accent-rent: #a78bfa;
+  --glow-primary: rgba(245, 158, 11, 0.08);
+  --slider-track: #1e2736;
+  --slider-thumb: #10b981;
+}
+
+[data-theme="oled-night"] {
+  --bg-canvas: #000000;
+  --bg-card: #050301;
+  --bg-card-elevated: #0c0703;
+  --bg-inset: #000000;
+  --border-subtle: rgba(217, 119, 6, 0.18);
+  --border-strong: rgba(245, 158, 11, 0.34);
+  --text-primary: #f59e0b;
+  --text-secondary: #b45309;
+  --text-muted: #78350f;
+  --accent-clock: #fbbf24;
+  --accent-primary: #d97706;
+  --accent-sawah: #d97706;
+  --accent-weather: #f59e0b;
+  --accent-danger: #ea580c;
+  --accent-rent: #b45309;
+  --glow-primary: rgba(217, 119, 6, 0.06);
+  --slider-track: #1f1105;
+  --slider-thumb: #f59e0b;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+.font-display {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+}
+
+.font-mono-num {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.bento-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.25rem;
+  transition: background-color 0.4s ease, border-color 0.3s ease;
+}
+
+.bento-inset {
+  background-color: var(--bg-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.875rem;
+}
+
+select option {
+  background-color: #0e131b;
+  color: #f4f6fa;
+}
+
+[data-theme="oled-night"] select option {
+  background-color: #050301;
+  color: #f59e0b;
+}
+
+/* Custom sleek range slider */
+input[type="range"].desk-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--slider-track);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].desk-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--slider-thumb);
+  border: 2px solid var(--bg-card);
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18);
+  transition: transform 0.15s ease;
+}
+
+input[type="range"].desk-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+input[type="range"].desk-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--slider-thumb);
+  border: 2px solid var(--bg-card);
+}
+
+/* Subtle slim scrollbars for bento sublists */
+.slim-scroll::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+.slim-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.slim-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 9999px;
+}
+
+@keyframes pulse-colon {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.animate-colon {
+  animation: pulse-colon 1s ease-in-out infinite;
+}

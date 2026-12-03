@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#090b10"/>
+  <rect x="28" y="28" width="456" height="456" rx="90" fill="none" stroke="#f59e0b" stroke-opacity="0.28" stroke-width="8"/>
+  <!-- Bento grid icon -->
+  <rect x="76" y="84" width="196" height="196" rx="32" fill="#151923" stroke="#f59e0b" stroke-width="10"/>
+  <text x="174" y="205" text-anchor="middle" font-family="monospace" font-weight="700" font-size="84" fill="#fbbf24">09</text>
+  <rect x="296" y="84" width="140" height="110" rx="28" fill="#151923" stroke="#10b981" stroke-width="10"/>
+  <path d="M336 154 C346 122, 376 112, 396 122 C390 148, 368 164, 336 154 Z" fill="#10b981"/>
+  <rect x="296" y="218" width="140" height="210" rx="28" fill="#151923" stroke="#38bdf8" stroke-width="10"/>
+  <circle cx="366" cy="306" r="28" fill="#38bdf8" fill-opacity="0.25" stroke="#38bdf8" stroke-width="8"/>
+  <rect x="330" y="366" width="72" height="14" rx="7" fill="#38bdf8"/>
+  <rect x="76" y="304" width="196" height="124" rx="28" fill="#151923" stroke="#a1a1aa" stroke-opacity="0.45" stroke-width="8"/>
+  <rect x="108" y="352" width="132" height="16" rx="8" fill="#27272a"/>
+  <rect x="108" y="352" width="94" height="16" rx="8" fill="#f59e0b"/>
+</svg>

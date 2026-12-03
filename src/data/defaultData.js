@@ -1,0 +1,239 @@
+import { getOffsetIsoDate, getCurrentMonthKey } from '../utils/format';
+
+export const SAWAH_CATEGORIES = [
+  { id: 'bibit', label: 'Bibit / Benih' },
+  { id: 'pupuk', label: 'Pupuk' },
+  { id: 'obat', label: 'Obat / Pestisida' },
+  { id: 'upah', label: 'Upah / Buruh' },
+  { id: 'traktor', label: 'Traktor / Olah Lahan' },
+  { id: 'lainnya', label: 'Lainnya / Irigasi' },
+];
+
+export const FINANCE_POTS = [
+  { id: 'operasional', label: 'Operasional', color: 'sky' },
+  { id: 'sawah', label: 'Dana Sawah', color: 'emerald' },
+  { id: 'tabungan', label: 'Tabungan', color: 'amber' },
+  { id: 'darurat', label: 'Darurat', color: 'violet' },
+];
+
+export const DEFAULT_SETTINGS = {
+  themeMode: 'auto', // 'auto' | 'ambient' | 'oled-night'
+  nightStartHour: 21,
+  nightEndHour: 5,
+  nightDimLevel: 88, // 55 - 100%
+  wakeLockPreferred: true,
+  clock24h: true,
+  showSeconds: true,
+  bataPerBau: 500, // 1 bau = 500 bata (standar Kuningan/Indramayu)
+  m2PerBata: 14, // 1 bata = 14 m² -> 1 bau = 7.000 m²
+};
+
+export function createInitialSawahData() {
+  return {
+    plots: [
+      {
+        id: 'plot-milik-1',
+        name: 'Blok Kidul (Utama)',
+        lokasi: 'Indramayu',
+        ownership: 'milik',
+        luasBata: 500, // 1,00 bau
+        varietas: 'Inpari 32',
+        tanggalTanam: getOffsetIsoDate(41),
+        targetPanenHST: 112,
+        sewaAmount: 0,
+        sewaPeriode: 'musim',
+        musimPerTahun: 2,
+        simTonPerBau: 5.6,
+        simHargaGKP: 6600,
+      },
+      {
+        id: 'plot-sewa-1',
+        name: 'Blok Lor (Sewa)',
+        lokasi: 'Indramayu',
+        ownership: 'sewa',
+        luasBata: 350, // 0,70 bau
+        varietas: 'Ciherang',
+        tanggalTanam: getOffsetIsoDate(26),
+        targetPanenHST: 110,
+        sewaAmount: 14000000, // Rp 14 jt / tahun (2 musim -> Rp 7 jt / musim)
+        sewaPeriode: 'tahun',
+        musimPerTahun: 2,
+        simTonPerBau: 5.2,
+        simHargaGKP: 6600,
+      },
+    ],
+    expenses: [
+      {
+        id: 'exp-1',
+        plotId: 'plot-milik-1',
+        category: 'traktor',
+        note: 'Bajak & garu 1 bau',
+        amount: 1450000,
+        date: getOffsetIsoDate(44),
+      },
+      {
+        id: 'exp-2',
+        plotId: 'plot-milik-1',
+        category: 'bibit',
+        note: 'Benih Inpari 32 (25 kg) + semai',
+        amount: 550000,
+        date: getOffsetIsoDate(42),
+      },
+      {
+        id: 'exp-3',
+        plotId: 'plot-milik-1',
+        category: 'upah',
+        note: 'Tanam (tandur) & cabut benih',
+        amount: 1350000,
+        date: getOffsetIsoDate(41),
+      },
+      {
+        id: 'exp-4',
+        plotId: 'plot-milik-1',
+        category: 'pupuk',
+        note: 'Urea + Phonska tahap I & II',
+        amount: 1850000,
+        date: getOffsetIsoDate(18),
+      },
+      {
+        id: 'exp-5',
+        plotId: 'plot-milik-1',
+        category: 'obat',
+        note: 'Fungisida & insektisida wereng',
+        amount: 720000,
+        date: getOffsetIsoDate(9),
+      },
+      {
+        id: 'exp-6',
+        plotId: 'plot-sewa-1',
+        category: 'traktor',
+        note: 'Olah lahan traktor 350 bata',
+        amount: 1050000,
+        date: getOffsetIsoDate(29),
+      },
+      {
+        id: 'exp-7',
+        plotId: 'plot-sewa-1',
+        category: 'bibit',
+        note: 'Benih Ciherang 20 kg',
+        amount: 420000,
+        date: getOffsetIsoDate(27),
+      },
+      {
+        id: 'exp-8',
+        plotId: 'plot-sewa-1',
+        category: 'upah',
+        note: 'Upah tanam & matun awal',
+        amount: 980000,
+        date: getOffsetIsoDate(25),
+      },
+      {
+        id: 'exp-9',
+        plotId: 'plot-sewa-1',
+        category: 'pupuk',
+        note: 'Pupuk dasar NPK & Urea',
+        amount: 1120000,
+        date: getOffsetIsoDate(12),
+      },
+    ],
+  };
+}
+
+export function createInitialFinanceData() {
+  const monthKey = getCurrentMonthKey();
+  return [
+    {
+      id: 'fin-1',
+      type: 'income',
+      pot: 'operasional',
+      note: 'Pemasukan Bulanan Utama',
+      amount: 12500000,
+      date: `${monthKey}-01`,
+    },
+    {
+      id: 'fin-2',
+      type: 'income',
+      pot: 'tabungan',
+      note: 'Alokasi Tabungan & Proyek',
+      amount: 4500000,
+      date: `${monthKey}-02`,
+    },
+    {
+      id: 'fin-3',
+      type: 'income',
+      pot: 'sawah',
+      note: 'Kas Cadangan Operasional Sawah',
+      amount: 6000000,
+      date: `${monthKey}-02`,
+    },
+    {
+      id: 'fin-4',
+      type: 'income',
+      pot: 'darurat',
+      note: 'Top-up Dana Darurat',
+      amount: 2000000,
+      date: `${monthKey}-02`,
+    },
+    {
+      id: 'fin-5',
+      type: 'expense',
+      pot: 'operasional',
+      note: 'Listrik, Internet & Kebutuhan Rumah',
+      amount: 2450000,
+      date: `${monthKey}-03`,
+    },
+    {
+      id: 'fin-6',
+      type: 'expense',
+      pot: 'sawah',
+      note: 'Belanja Pupuk & Obat Semprot',
+      amount: 1840000,
+      date: `${monthKey}-03`,
+    },
+  ];
+}
+
+export function createInitialGoalsData() {
+  return [
+    {
+      id: 'goal-1',
+      title: 'Dana Cadangan Musim Tanam',
+      category: 'Finansial',
+      current: 16500000,
+      target: 25000000,
+      step: 500000,
+      unit: 'Rp',
+      isCurrency: true,
+    },
+    {
+      id: 'goal-2',
+      title: 'Target Tabungan 2026',
+      category: 'Finansial',
+      current: 42000000,
+      target: 60000000,
+      step: 1000000,
+      unit: 'Rp',
+      isCurrency: true,
+    },
+    {
+      id: 'goal-3',
+      title: 'Deploy Deskboard v2 (VPS + Docker)',
+      category: 'Proyek',
+      current: 2,
+      target: 5,
+      step: 1,
+      unit: 'tahap',
+      isCurrency: false,
+    },
+    {
+      id: 'goal-4',
+      title: 'Jalan Pagi / Olahraga Bulan Ini',
+      category: 'Habit',
+      current: 14,
+      target: 20,
+      step: 1,
+      unit: 'hari',
+      isCurrency: false,
+    },
+  ];
+}

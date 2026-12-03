@@ -1,0 +1,360 @@
+import React, { useState } from 'react';
+import {
+  Sun,
+  Moon,
+  Cloud,
+  CloudSun,
+  CloudRain,
+  CloudDrizzle,
+  CloudLightning,
+  CloudFog,
+  Droplets,
+  Wind,
+  RefreshCw,
+  MapPin,
+  X,
+  Thermometer,
+  ChevronRight,
+} from 'lucide-react';
+import { formatIndonesianDate } from '../utils/format';
+import { describeWmoCode } from '../hooks/useDualWeather';
+
+function WeatherIcon({ icon, isDay, isNightTheme, className = 'w-5 h-5' }) {
+  const colorClass = isNightTheme
+    ? 'text-amber-400'
+    : icon === 'sun'
+      ? 'text-amber-400'
+      : icon === 'rain' || icon === 'drizzle' || icon === 'storm'
+        ? 'text-sky-400'
+        : 'text-slate-300';
+
+  if (icon === 'sun') {
+    return isDay === false ? <Moon className={`${className} ${colorClass}`} /> : <Sun className={`${className} ${colorClass}`} />;
+  }
+  if (icon === 'partly-cloudy') return <CloudSun className={`${className} ${colorClass}`} />;
+  if (icon === 'drizzle') return <CloudDrizzle className={`${className} ${colorClass}`} />;
+  if (icon === 'rain') return <CloudRain className={`${className} ${colorClass}`} />;
+  if (icon === 'storm') return <CloudLightning className={`${className} ${colorClass}`} />;
+  if (icon === 'fog') return <CloudFog className={`${className} ${colorClass}`} />;
+  return <Cloud className={`${className} ${colorClass}`} />;
+}
+
+export default function ClockWeatherWidget({
+  now,
+  settings,
+  weather,
+  isNightTheme,
+  onOpenStandby,
+}) {
+  const [weatherModalOpen, setWeatherModalOpen] = useState(false);
+
+  const rawHours = now.getHours();
+  const displayHours = settings.clock24h ? rawHours : rawHours % 12 || 12;
+  const hh = String(displayHours).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const ss = String(now.getSeconds()).padStart(2, '0');
+  const ampm = settings.clock24h ? '' : rawHours >= 12 ? 'PM' : 'AM';
+  const secProgress = (now.getSeconds() / 59) * 100;
+
+  return (
+    <section className="bento-card flex flex-col justify-between p-5 lg:p-6 h-full min-h-[250px] lg:min-h-0 relative overflow-hidden">
+      {/* Subtle ambient corner glow */}
+      <div
+        className="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full blur-3xl opacity-45"
+        style={{ background: 'var(--glow-primary)' }}
+      />
+
+      {/* Top Date + StandBy */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span
+            className={`inline-block w-2 h-2 rounded-full ${
+              isNightTheme ? 'bg-amber-500/80' : 'bg-emerald-400'
+            }`}
+          />
+          <span
+            className="text-xs uppercase tracking-[0.18em] font-semibold"
+            style={{ color: 'var(--text-secondary)' }}
+          >
+            {formatIndonesianDate(now)}
+          </span>
+        </div>
+        <button
+          type="button"
+          onClick={onOpenStandby}
+          title="Mode Jam Layar Penuh (StandBy)"
+          className="text-[11px] px-2.5 py-1 rounded-lg border transition hover:opacity-100 opacity-75 cursor-pointer"
+          style={{
+            borderColor: 'var(--border-subtle)',
+            color: 'var(--text-secondary)',
+            backgroundColor: 'var(--bg-inset)',
+          }}
+        >
+          StandBy
+        </button>
+      </div>
+
+      {/* Hero Digital Clock — Extra Spacious & Glanceable */}
+      <div className="my-auto py-3">
+        <div
+          className="font-mono-num font-bold tracking-tight leading-none flex items-baseline select-none"
+          style={{
+            color: 'var(--accent-clock)',
+            fontSize: 'clamp(3.6rem, 6.4vw, 5.75rem)',
+          }}
+        >
+          <span>{hh}</span>
+          <span className="animate-colon mx-0.5 opacity-80">:</span>
+          <span>{mm}</span>
+          {settings.showSeconds && (
+            <span
+              className="font-mono-num font-medium ml-2.5 opacity-55"
+              style={{ fontSize: 'clamp(1.35rem, 2.2vw, 2.1rem)' }}
+            >
+              {ss}
+            </span>
+          )}
+          {ampm && (
+            <span
+              className="text-sm font-semibold ml-2 tracking-widest opacity-65"
+              style={{ color: 'var(--text-secondary)' }}
+            >
+              {ampm}
+            </span>
+          )}
+        </div>
+
+        {/* Hairline seconds sweep bar */}
+        <div
+          className="w-full h-[2px] rounded-full overflow-hidden mt-3"
+          style={{ backgroundColor: 'var(--border-subtle)' }}
+        >
+          <div
+            className="h-full transition-all duration-300 ease-linear"
+            style={{
+              width: `${secProgress}%`,
+              backgroundColor: 'var(--accent-primary)',
+            }}
+          />
+        </div>
+      </div>
+
+      {/* Compact Dual-Location Weather Pills (Click for Hourly Popup) */}
+      <div className="grid grid-cols-2 gap-2.5">
+        {weather.locations.map((loc) => {
+          const info = describeWmoCode(loc.weatherCode);
+          const hasData = typeof loc.temp === 'number';
+          const highRainRisk = (loc.rainChance ?? 0) >= 40;
+          const isSawahLoc = loc.id === 'indramayu';
+
+          return (
+            <button
+              key={loc.id}
+              type="button"
+              onClick={() => setWeatherModalOpen(true)}
+              className="bento-inset px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition hover:border-[var(--border-strong)] cursor-pointer group"
+              title="Klik untuk lihat prakiraan cuaca detail per jam"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-1">
+                  <MapPin
+                    className="w-3 h-3 shrink-0"
+                    style={{ color: isSawahLoc ? 'var(--accent-sawah)' : 'var(--accent-weather)' }}
+                  />
+                  <span className="text-xs font-semibold truncate">{loc.name}</span>
+                </div>
+                <div className="flex items-center gap-1.5 mt-1">
+                  <span className="font-mono-num text-xl font-bold leading-none">
+                    {hasData ? `${loc.temp}°` : '--'}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-0.5 text-[10px] font-mono-num font-semibold px-1.5 py-0.5 rounded ${
+                      isNightTheme
+                        ? 'bg-amber-500/15 text-amber-400'
+                        : highRainRisk
+                          ? 'bg-sky-500/20 text-sky-300'
+                          : 'bg-slate-500/15 text-slate-300'
+                    }`}
+                  >
+                    <Droplets className="w-2.5 h-2.5" />
+                    {hasData ? `${loc.rainChance}%` : '-'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-col items-end gap-1 shrink-0">
+                {hasData ? (
+                  <WeatherIcon icon={info.icon} isDay={loc.isDay} isNightTheme={isNightTheme} className="w-5 h-5" />
+                ) : (
+                  <Cloud className="w-5 h-5 opacity-40" />
+                )}
+                <span className="text-[10px] inline-flex items-center gap-0.5" style={{ color: 'var(--text-muted)' }}>
+                  {hasData ? info.label.split(' ')[0] : 'Muat'}
+                  <ChevronRight className="w-2.5 h-2.5 opacity-60 group-hover:translate-x-0.5 transition-transform" />
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Weather Detail Popup Modal */}
+      {weatherModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setWeatherModalOpen(false)}
+        >
+          <div
+            className="bento-card w-full max-w-2xl p-5 flex flex-col gap-4 max-h-[90vh] overflow-y-auto slim-scroll"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="font-display text-base font-semibold">Detail Cuaca Dual-Lokasi</h3>
+                <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  Open-Meteo Live · Sinkron terakhir{' '}
+                  {weather.lastSynced
+                    ? weather.lastSynced.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+                    : '-'}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={weather.refresh}
+                  disabled={weather.loading}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs border cursor-pointer"
+                  style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-inset)' }}
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${weather.loading ? 'animate-spin' : ''}`} />
+                  Refresh
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setWeatherModalOpen(false)}
+                  className="p-1.5 opacity-70 hover:opacity-100 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              {weather.locations.map((loc) => {
+                const info = describeWmoCode(loc.weatherCode);
+                const hasData = typeof loc.temp === 'number';
+                const isSawahLoc = loc.id === 'indramayu';
+
+                return (
+                  <div key={loc.id} className="bento-inset p-4 flex flex-col gap-3">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <div className="flex items-center gap-1.5">
+                          <MapPin
+                            className="w-3.5 h-3.5"
+                            style={{ color: isSawahLoc ? 'var(--accent-sawah)' : 'var(--accent-weather)' }}
+                          />
+                          <span className="font-display text-sm font-semibold">{loc.name}</span>
+                        </div>
+                        <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                          {loc.role}
+                        </span>
+                      </div>
+                      {hasData && (
+                        <WeatherIcon icon={info.icon} isDay={loc.isDay} isNightTheme={isNightTheme} className="w-7 h-7" />
+                      )}
+                    </div>
+
+                    {hasData ? (
+                      <>
+                        <div className="flex items-baseline justify-between">
+                          <div>
+                            <span className="font-mono-num text-4xl font-bold">{loc.temp}°C</span>
+                            <span className="text-xs block mt-0.5" style={{ color: 'var(--text-secondary)' }}>
+                              {info.label} · Terasa {loc.feelsLike}°C
+                            </span>
+                          </div>
+                          <div className="text-right text-[11px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
+                            <div>Min {loc.tempMin}° / Maks {loc.tempMax}°</div>
+                            <div className="mt-0.5" style={{ color: 'var(--accent-weather)' }}>
+                              Peluang hujan maks: {loc.todayMaxRain}%
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2 text-[11px]">
+                          <div className="rounded-lg p-2 border" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+                            <span className="text-[9px] uppercase block" style={{ color: 'var(--text-muted)' }}>Hujan Kini</span>
+                            <span className="font-mono-num font-semibold inline-flex items-center gap-1">
+                              <Droplets className="w-3 h-3" /> {loc.rainChance}%
+                            </span>
+                          </div>
+                          <div className="rounded-lg p-2 border" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+                            <span className="text-[9px] uppercase block" style={{ color: 'var(--text-muted)' }}>Lembap</span>
+                            <span className="font-mono-num font-semibold inline-flex items-center gap-1">
+                              <Thermometer className="w-3 h-3" /> {loc.humidity}%
+                            </span>
+                          </div>
+                          <div className="rounded-lg p-2 border" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+                            <span className="text-[9px] uppercase block" style={{ color: 'var(--text-muted)' }}>Angin</span>
+                            <span className="font-mono-num font-semibold inline-flex items-center gap-1">
+                              <Wind className="w-3 h-3" /> {loc.windSpeed} km/j
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Hourly Rain Forecast */}
+                        {loc.nextHours?.length > 0 && (
+                          <div className="pt-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                            <span className="text-[10px] uppercase tracking-wider block mb-2" style={{ color: 'var(--text-muted)' }}>
+                              Prakiraan 6 Jam Ke Depan (Peluang Hujan &amp; Suhu)
+                            </span>
+                            <div className="grid grid-cols-6 gap-1.5">
+                              {loc.nextHours.map((h) => (
+                                <div key={h.hour} className="flex flex-col items-center gap-1">
+                                  <span className="text-[10px] font-mono-num" style={{ color: 'var(--text-secondary)' }}>
+                                    {h.temp}°
+                                  </span>
+                                  <div className="w-full h-10 flex items-end justify-center rounded overflow-hidden" style={{ backgroundColor: 'var(--slider-track)' }}>
+                                    <div
+                                      className="w-full rounded-t transition-all"
+                                      style={{
+                                        height: `${Math.max(10, h.rainChance)}%`,
+                                        backgroundColor:
+                                          h.rainChance >= 50
+                                            ? isNightTheme
+                                              ? '#f59e0b'
+                                              : '#38bdf8'
+                                            : isNightTheme
+                                              ? '#78350f'
+                                              : 'rgba(148,163,184,0.4)',
+                                      }}
+                                    />
+                                  </div>
+                                  <span className="text-[9px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
+                                    {h.rainChance}%
+                                  </span>
+                                  <span className="text-[10px] font-mono-num font-semibold">
+                                    {h.hour}:00
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <p className="text-xs py-6 text-center" style={{ color: 'var(--text-muted)' }}>
+                        {weather.error || 'Memuat data cuaca...'}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

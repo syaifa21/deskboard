@@ -56,7 +56,6 @@ body,
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  transition: background-color 0.4s ease, color 0.4s ease;
 }
 
 .font-display {
@@ -72,7 +71,6 @@ body,
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: 1.25rem;
-  transition: background-color 0.4s ease, border-color 0.3s ease;
 }
 
 .bento-inset {
@@ -87,8 +85,8 @@ select option {
 }
 
 [data-theme="oled-night"] select option {
-  background-color: #050301;
-  color: #f59e0b;
+  background-color: #050505;
+  color: var(--text-primary);
 }
 
 /* Custom sleek range slider */
@@ -140,17 +138,4 @@ input[type="range"].desk-slider::-moz-range-thumb {
 .slim-scroll::-webkit-scrollbar-thumb {
   background: var(--border-strong);
   border-radius: 9999px;
-}
-
-@keyframes pulse-colon {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.25;
-  }
-}
-
-.animate-colon {
-  animation: pulse-colon 1s ease-in-out infinite;
 }

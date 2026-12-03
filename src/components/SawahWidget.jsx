@@ -29,7 +29,7 @@ import {
 
 const RICE_STAGES = ['Vegetatif', 'Anakan', 'Primordia', 'Bunting', 'Masak', 'Panen'];
 
-export default function SawahWidget({
+export default React.memo(function SawahWidget({
   sawahData,
   setSawahData,
   settings,
@@ -321,7 +321,7 @@ export default function SawahWidget({
   const isProfitable = metrics.netProfit >= 0;
 
   return (
-    <section className="bento-card p-5 lg:p-6 flex flex-col justify-between gap-4 h-full min-h-[290px] lg:min-h-0 overflow-hidden">
+    <section className="bento-card p-4 lg:p-5 flex flex-col justify-between gap-2.5 h-full min-h-[260px] lg:min-h-0 overflow-hidden">
       {/* Header + Compact Plot Pills */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
@@ -542,11 +542,11 @@ export default function SawahWidget({
       )}
 
       {/* 3 Clean Glance KPI Cards (Click to Open Popups) */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <button
           type="button"
           onClick={() => setSimModalOpen(true)}
-          className="bento-inset p-3.5 text-left flex flex-col justify-between gap-1 hover:border-[var(--border-strong)] transition cursor-pointer group"
+          className="bento-inset px-3 py-2.5 text-left flex flex-col justify-between gap-0.5 hover:border-[var(--border-strong)] transition cursor-pointer group"
         >
           <div className="flex items-center justify-between">
             <span className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
@@ -560,7 +560,7 @@ export default function SawahWidget({
             </span>
           </div>
           <span
-            className="font-mono-num text-xl lg:text-2xl font-bold leading-tight"
+            className="font-mono-num text-lg lg:text-xl font-bold leading-tight"
             style={{ color: isProfitable ? 'var(--accent-sawah)' : 'var(--accent-danger)' }}
           >
             {formatRupiah(metrics.netProfit, true)}
@@ -574,7 +574,7 @@ export default function SawahWidget({
         <button
           type="button"
           onClick={() => setLedgerModalOpen(true)}
-          className="bento-inset p-3.5 text-left flex flex-col justify-between gap-1 hover:border-[var(--border-strong)] transition cursor-pointer group"
+          className="bento-inset px-3 py-2.5 text-left flex flex-col justify-between gap-0.5 hover:border-[var(--border-strong)] transition cursor-pointer group"
         >
           <div className="flex items-center justify-between">
             <span className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
@@ -584,7 +584,7 @@ export default function SawahWidget({
               {visibleExpenses.length} item
             </span>
           </div>
-          <span className="font-mono-num text-xl lg:text-2xl font-bold leading-tight" style={{ color: 'var(--accent-primary)' }}>
+          <span className="font-mono-num text-lg lg:text-xl font-bold leading-tight" style={{ color: 'var(--accent-primary)' }}>
             {formatRupiah(metrics.totalCost, true)}
           </span>
           <span className="text-[10px] font-mono-num flex items-center justify-between" style={{ color: 'var(--text-muted)' }}>
@@ -596,7 +596,7 @@ export default function SawahWidget({
         <button
           type="button"
           onClick={() => setSimModalOpen(true)}
-          className="bento-inset p-3.5 text-left flex flex-col justify-between gap-1 hover:border-[var(--border-strong)] transition cursor-pointer group"
+          className="bento-inset px-3 py-2.5 text-left flex flex-col justify-between gap-0.5 hover:border-[var(--border-strong)] transition cursor-pointer group"
         >
           <div className="flex items-center justify-between">
             <span className="text-[10px] uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
@@ -604,7 +604,7 @@ export default function SawahWidget({
             </span>
             <TrendingUp className="w-3.5 h-3.5 opacity-60" style={{ color: 'var(--accent-weather)' }} />
           </div>
-          <span className="font-mono-num text-xl lg:text-2xl font-bold leading-tight">
+          <span className="font-mono-num text-lg lg:text-xl font-bold leading-tight">
             {formatRupiah(metrics.bepHargaGKP)}
             <span className="text-xs font-normal opacity-60">/kg</span>
           </span>
@@ -656,8 +656,8 @@ export default function SawahWidget({
             onClick={openAddExpense}
             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer"
             style={{
-              backgroundColor: isNightTheme ? 'rgba(245,158,11,0.18)' : 'rgba(16,185,129,0.18)',
-              color: isNightTheme ? '#fbbf24' : '#34d399',
+              backgroundColor: isNightTheme ? 'var(--glow-primary)' : 'rgba(16,185,129,0.18)',
+              color: isNightTheme ? 'var(--accent-primary)' : '#34d399',
               border: '1px solid var(--border-strong)',
             }}
           >
@@ -670,7 +670,7 @@ export default function SawahWidget({
       {/* ================= POPUP 1: SIMULASI PROFIT & BEP ================= */}
       {simModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
           onClick={() => setSimModalOpen(false)}
         >
           <div
@@ -848,7 +848,7 @@ export default function SawahWidget({
       {/* ================= POPUP 2: LEDGER BIAYA SAWAH ================= */}
       {ledgerModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
           onClick={() => setLedgerModalOpen(false)}
         >
           <div
@@ -978,7 +978,7 @@ export default function SawahWidget({
       {/* ================= POPUP 3: CATAT BIAYA SAWAH ================= */}
       {expenseModalOpen && (
         <div
-          className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4"
           onClick={() => setExpenseModalOpen(false)}
         >
           <form
@@ -1092,7 +1092,7 @@ export default function SawahWidget({
       {/* ================= POPUP 4: TAMBAH / EDIT PETAK ================= */}
       {plotModalOpen && (
         <div
-          className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4"
           onClick={() => setPlotModalOpen(false)}
         >
           <form
@@ -1278,4 +1278,4 @@ export default function SawahWidget({
       )}
     </section>
   );
-}
+});

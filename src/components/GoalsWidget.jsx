@@ -4,7 +4,7 @@ import { formatRupiah, formatNumber } from '../utils/format';
 
 const GOAL_CATEGORIES = ['Finansial', 'Proyek', 'Habit'];
 
-export default function GoalsWidget({ goals, setGoals, isNightTheme }) {
+export default React.memo(function GoalsWidget({ goals, setGoals, isNightTheme }) {
   const [manageModalOpen, setManageModalOpen] = useState(false);
   const [addFormVisible, setAddFormVisible] = useState(false);
   const [form, setForm] = useState({
@@ -60,27 +60,27 @@ export default function GoalsWidget({ goals, setGoals, isNightTheme }) {
   };
 
   const getBarColor = (category) => {
-    if (isNightTheme) return '#f59e0b';
+    if (isNightTheme) return 'var(--accent-primary)';
     if (category === 'Finansial') return '#10b981';
     if (category === 'Proyek') return '#38bdf8';
     return '#f59e0b';
   };
 
   return (
-    <section className="bento-card p-5 lg:p-6 flex flex-col justify-between gap-3.5 h-full min-h-[200px] lg:min-h-0 overflow-hidden">
+    <section className="bento-card p-4 lg:p-5 flex flex-col justify-between gap-2.5 h-full min-h-[200px] lg:min-h-0 overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2">
           <div
-            className="w-8 h-8 rounded-xl flex items-center justify-center"
+            className="w-7 h-7 rounded-lg flex items-center justify-center"
             style={{ backgroundColor: 'var(--bg-inset)', border: '1px solid var(--border-subtle)' }}
           >
             <Target className="w-4 h-4" style={{ color: 'var(--accent-primary)' }} />
           </div>
           <div>
             <h2 className="font-display text-sm font-semibold leading-tight">Target &amp; Progress</h2>
-            <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-              {goals.length} target aktif · ketuk kartu untuk update
+            <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+              {goals.length} target aktif
             </p>
           </div>
         </div>
@@ -91,20 +91,20 @@ export default function GoalsWidget({ goals, setGoals, isNightTheme }) {
             setAddFormVisible(false);
             setManageModalOpen(true);
           }}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border transition hover:border-[var(--border-strong)] cursor-pointer"
+          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-medium border transition hover:border-[var(--border-strong)] cursor-pointer"
           style={{
             backgroundColor: 'var(--bg-inset)',
             borderColor: 'var(--border-subtle)',
             color: 'var(--text-secondary)',
           }}
         >
-          <SlidersHorizontal className="w-3.5 h-3.5" />
+          <SlidersHorizontal className="w-3 h-3" />
           Kelola
         </button>
       </div>
 
-      {/* Clean Glanceable 2-Column Progress Bars (Click Opens Manage Popup) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 my-auto">
+      {/* Clean Glanceable Vertical Progress Stack */}
+      <div className="flex flex-col gap-2.5 my-auto">
         {goals.slice(0, 4).map((goal) => {
           const pct = Math.min(100, Math.round(((Number(goal.current) || 0) / Math.max(1, Number(goal.target) || 1)) * 100));
           const barColor = getBarColor(goal.category);
@@ -120,7 +120,7 @@ export default function GoalsWidget({ goals, setGoals, isNightTheme }) {
                 setAddFormVisible(false);
                 setManageModalOpen(true);
               }}
-              className="bento-inset px-3.5 py-3 text-left flex flex-col gap-2 hover:border-[var(--border-strong)] transition cursor-pointer"
+              className="bento-inset px-3.5 py-2.5 text-left flex flex-col gap-1.5 hover:border-[var(--border-strong)] transition cursor-pointer"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold truncate">{goal.title}</span>
@@ -129,7 +129,7 @@ export default function GoalsWidget({ goals, setGoals, isNightTheme }) {
                 </span>
               </div>
 
-              <div className="w-full h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--slider-track)' }}>
+              <div className="w-full h-1.5 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--slider-track)' }}>
                 <div
                   className="h-full rounded-full transition-all duration-300"
                   style={{ width: `${pct}%`, backgroundColor: barColor }}
@@ -137,7 +137,7 @@ export default function GoalsWidget({ goals, setGoals, isNightTheme }) {
               </div>
 
               <div className="flex items-center justify-between text-[10px]">
-                <span className="uppercase tracking-wider font-medium" style={{ color: 'var(--text-muted)' }}>
+                <span className="uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
                   {goal.category}
                 </span>
                 <span className="font-mono-num" style={{ color: 'var(--text-secondary)' }}>
@@ -152,7 +152,7 @@ export default function GoalsWidget({ goals, setGoals, isNightTheme }) {
       {/* ================= POPUP: KELOLA & UPDATE TARGET ================= */}
       {manageModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
           onClick={() => setManageModalOpen(false)}
         >
           <div
@@ -359,4 +359,4 @@ export default function GoalsWidget({ goals, setGoals, isNightTheme }) {
       )}
     </section>
   );
-}
+});

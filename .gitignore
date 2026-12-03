@@ -1,5 +1,7 @@
 node_modules/
 dist/
+deskboard-upload.zip
+public/api/config.php
 .env
 .env.local
 *.log

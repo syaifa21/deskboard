@@ -16,8 +16,18 @@ export const FINANCE_POTS = [
   { id: 'darurat', label: 'Darurat', color: 'violet' },
 ];
 
+export const OLED_COLOR_PRESETS = [
+  { id: 'amber', name: 'Amber Hangat', hex: '#f59e0b' },
+  { id: 'crimson', name: 'Merah Malam', hex: '#ef4444' },
+  { id: 'emerald', name: 'Emerald', hex: '#10b981' },
+  { id: 'cyan', name: 'Cyan Neon', hex: '#38bdf8' },
+  { id: 'violet', name: 'Violet', hex: '#a78bfa' },
+  { id: 'mono', name: 'Putih Redup', hex: '#e4e4e7' },
+];
+
 export const DEFAULT_SETTINGS = {
   themeMode: 'auto', // 'auto' | 'ambient' | 'oled-night'
+  oledColor: '#f59e0b',
   nightStartHour: 21,
   nightEndHour: 5,
   nightDimLevel: 88, // 55 - 100%
@@ -237,3 +247,64 @@ export function createInitialGoalsData() {
     },
   ];
 }
+
+export function createInitialPlannerData() {
+  return {
+    events: [
+      {
+        id: 'evt-1',
+        title: 'Cek pengairan & pemupukan Blok Kidul',
+        date: getOffsetIsoDate(-2),
+        time: '07:00',
+        category: 'sawah',
+        note: 'Bawa sampel daun & cek hama wereng',
+      },
+      {
+        id: 'evt-2',
+        title: 'Review arus kas & target bulanan',
+        date: getOffsetIsoDate(-5),
+        time: '20:00',
+        category: 'kerja',
+        note: 'Rekap pos operasional & dana sawah',
+      },
+    ],
+    todos: [
+      {
+        id: 'todo-1',
+        title: 'Beli tambahan pupuk NPK & KCl',
+        done: false,
+        priority: 'high',
+        dueDate: getOffsetIsoDate(-1),
+      },
+      {
+        id: 'todo-2',
+        title: 'Pasang tablet Deskboard di stand meja',
+        done: false,
+        priority: 'normal',
+        dueDate: getOffsetIsoDate(0),
+      },
+      {
+        id: 'todo-3',
+        title: 'Cek prakiraan hujan Indramayu pagi ini',
+        done: true,
+        priority: 'normal',
+        dueDate: getOffsetIsoDate(0),
+      },
+    ],
+    memos: [
+      {
+        id: 'memo-1',
+        title: 'Catatan Sawah & Meja',
+        content: 'Prioritaskan cek kadar air sebelum panen. Harga GKP target jual minimal Rp 6.600/kg.',
+        pinned: true,
+      },
+      {
+        id: 'memo-2',
+        title: 'Ide Upgrade Berikutnya',
+        content: 'Tambahkan notifikasi Telegram harian untuk jadwal pemupukan HST & cuaca hujan Indramayu.',
+        pinned: false,
+      },
+    ],
+  };
+}
+

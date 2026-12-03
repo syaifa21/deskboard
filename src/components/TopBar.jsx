@@ -9,18 +9,27 @@ import {
   Minimize2,
   Settings,
   Download,
+  Database,
+  CloudOff,
+  Loader2,
+  AlertCircle,
+  Palette,
 } from 'lucide-react';
+import { OLED_COLOR_PRESETS } from '../data/defaultData';
 
 export default function TopBar({
   settings,
   onUpdateSettings,
   isNightTheme,
   wakeLock,
+  cloudSync,
   onOpenSettings,
   installPromptEvent,
   onInstallPwa,
 }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [colorPickerOpen, setColorPickerOpen] = useState(false);
+  const currentOledColor = settings.oledColor || '#f59e0b';
 
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -62,8 +71,8 @@ export default function TopBar({
         <div
           className="w-2.5 h-2.5 rounded-full"
           style={{
-            backgroundColor: isNightTheme ? '#f59e0b' : '#10b981',
-            boxShadow: isNightTheme ? '0 0 10px rgba(245,158,11,0.5)' : '0 0 10px rgba(16,185,129,0.5)',
+            backgroundColor: isNightTheme ? currentOledColor : '#10b981',
+            boxShadow: isNightTheme ? `0 0 10px ${currentOledColor}88` : '0 0 10px rgba(16,185,129,0.5)',
           }}
         />
         <span className="font-display text-xs sm:text-sm font-semibold tracking-[0.14em] uppercase">
@@ -76,11 +85,72 @@ export default function TopBar({
             color: 'var(--text-muted)',
           }}
         >
-          {isNightTheme ? 'OLED NIGHT · AMBER' : 'AMBIENT BENTO · v1'}
+          {isNightTheme ? `OLED NIGHT · ${currentOledColor.toUpperCase()}` : 'AMBIENT BENTO · v2'}
         </span>
       </div>
 
       <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        {/* MySQL Cloud Sync Status Pill */}
+        {cloudSync && (
+          <button
+            type="button"
+            onClick={() => {
+              if (cloudSync.status === 'error' && cloudSync.errorMessage) {
+                window.alert(`Detail Error MySQL:\n${cloudSync.errorMessage}`);
+              }
+              cloudSync.syncNow();
+            }}
+            title={
+              cloudSync.status === 'synced'
+                ? `Tersinkron ke MySQL (${cloudSync.lastSyncedAt ? cloudSync.lastSyncedAt.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'aktif'}) — klik untuk sync manual`
+                : cloudSync.status === 'saving'
+                  ? 'Menyimpan perubahan ke MySQL...'
+                  : cloudSync.status === 'error'
+                    ? `Gagal sync MySQL: ${cloudSync.errorMessage || 'cek koneksi DB'}`
+                    : 'Mode lokal (API PHP tidak terdeteksi di dev server)'
+            }
+            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition cursor-pointer"
+            style={{
+              borderColor:
+                cloudSync.status === 'synced'
+                  ? 'var(--accent-sawah)'
+                  : cloudSync.status === 'error'
+                    ? 'var(--accent-danger)'
+                    : 'var(--border-subtle)',
+              backgroundColor: 'var(--bg-card)',
+              color:
+                cloudSync.status === 'synced'
+                  ? 'var(--accent-sawah)'
+                  : cloudSync.status === 'saving'
+                    ? 'var(--accent-primary)'
+                    : cloudSync.status === 'error'
+                      ? 'var(--accent-danger)'
+                      : 'var(--text-muted)',
+            }}
+          >
+            {cloudSync.status === 'saving' || cloudSync.status === 'connecting' ? (
+              <Loader2 className="w-3 h-3 animate-spin" />
+            ) : cloudSync.status === 'synced' ? (
+              <Database className="w-3 h-3" />
+            ) : cloudSync.status === 'error' ? (
+              <AlertCircle className="w-3 h-3" />
+            ) : (
+              <CloudOff className="w-3 h-3" />
+            )}
+            <span className="hidden sm:inline">
+              {cloudSync.status === 'synced'
+                ? 'MySQL Sync'
+                : cloudSync.status === 'saving'
+                  ? 'Menyimpan...'
+                  : cloudSync.status === 'connecting'
+                    ? 'Menghubungkan...'
+                    : cloudSync.status === 'error'
+                      ? 'DB Error'
+                      : 'Lokal'}
+            </span>
+          </button>
+        )}
+
         {/* Wake Lock Pill */}
         <button
           type="button"
@@ -137,6 +207,80 @@ export default function TopBar({
               </button>
             );
           })}
+        </div>
+
+        {/* Quick OLED Color Picker Button */}
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setColorPickerOpen((v) => !v)}
+            title="Custom Warna OLED"
+            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[11px] font-medium border transition cursor-pointer"
+            style={{
+              borderColor: colorPickerOpen ? currentOledColor : 'var(--border-subtle)',
+              backgroundColor: 'var(--bg-card)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <span
+              className="w-3 h-3 rounded-full border border-white/25"
+              style={{ backgroundColor: currentOledColor }}
+            />
+            <Palette className="w-3 h-3 opacity-80" />
+          </button>
+
+          {colorPickerOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-40"
+                onClick={() => setColorPickerOpen(false)}
+              />
+              <div
+                className="bento-card absolute right-0 top-9 z-50 w-56 p-3 flex flex-col gap-2.5 shadow-2xl"
+                style={{ backgroundColor: '#090b10', borderColor: 'var(--border-strong)' }}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold">Warna Aksen OLED</span>
+                  <span className="text-[10px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
+                    {currentOledColor.toUpperCase()}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-6 gap-1.5">
+                  {OLED_COLOR_PRESETS.map((preset) => {
+                    const selected = currentOledColor.toLowerCase() === preset.hex.toLowerCase();
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => {
+                          onUpdateSettings({ oledColor: preset.hex, themeMode: isNightTheme ? settings.themeMode : 'oled-night' });
+                        }}
+                        title={preset.name}
+                        className="w-7 h-7 rounded-full border-2 transition hover:scale-110 cursor-pointer"
+                        style={{
+                          backgroundColor: preset.hex,
+                          borderColor: selected ? '#ffffff' : 'rgba(255,255,255,0.18)',
+                        }}
+                      />
+                    );
+                  })}
+                </div>
+
+                <label className="flex items-center justify-between gap-2 pt-2 border-t text-[11px] cursor-pointer" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <span style={{ color: 'var(--text-secondary)' }}>Pilih Warna Bebas</span>
+                  <input
+                    type="color"
+                    value={currentOledColor}
+                    onChange={(e) => {
+                      onUpdateSettings({ oledColor: e.target.value, themeMode: isNightTheme ? settings.themeMode : 'oled-night' });
+                    }}
+                    className="w-8 h-6 rounded border-0 bg-transparent cursor-pointer"
+                  />
+                </label>
+              </div>
+            </>
+          )}
         </div>
 
         {/* Install PWA prompt if available */}

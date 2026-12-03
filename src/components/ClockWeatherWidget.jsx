@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Sun,
   Moon,
@@ -21,32 +21,41 @@ import { describeWmoCode } from '../hooks/useDualWeather';
 
 function WeatherIcon({ icon, isDay, isNightTheme, className = 'w-5 h-5' }) {
   const colorClass = isNightTheme
-    ? 'text-amber-400'
+    ? ''
     : icon === 'sun'
       ? 'text-amber-400'
       : icon === 'rain' || icon === 'drizzle' || icon === 'storm'
         ? 'text-sky-400'
         : 'text-slate-300';
+  const style = isNightTheme ? { color: 'var(--accent-primary)' } : undefined;
 
   if (icon === 'sun') {
-    return isDay === false ? <Moon className={`${className} ${colorClass}`} /> : <Sun className={`${className} ${colorClass}`} />;
+    return isDay === false
+      ? <Moon className={`${className} ${colorClass}`} style={style} />
+      : <Sun className={`${className} ${colorClass}`} style={style} />;
   }
-  if (icon === 'partly-cloudy') return <CloudSun className={`${className} ${colorClass}`} />;
-  if (icon === 'drizzle') return <CloudDrizzle className={`${className} ${colorClass}`} />;
-  if (icon === 'rain') return <CloudRain className={`${className} ${colorClass}`} />;
-  if (icon === 'storm') return <CloudLightning className={`${className} ${colorClass}`} />;
-  if (icon === 'fog') return <CloudFog className={`${className} ${colorClass}`} />;
-  return <Cloud className={`${className} ${colorClass}`} />;
+  if (icon === 'partly-cloudy') return <CloudSun className={`${className} ${colorClass}`} style={style} />;
+  if (icon === 'drizzle') return <CloudDrizzle className={`${className} ${colorClass}`} style={style} />;
+  if (icon === 'rain') return <CloudRain className={`${className} ${colorClass}`} style={style} />;
+  if (icon === 'storm') return <CloudLightning className={`${className} ${colorClass}`} style={style} />;
+  if (icon === 'fog') return <CloudFog className={`${className} ${colorClass}`} style={style} />;
+  return <Cloud className={`${className} ${colorClass}`} style={style} />;
 }
 
-export default function ClockWeatherWidget({
-  now,
+export default React.memo(function ClockWeatherWidget({
   settings,
   weather,
   isNightTheme,
   onOpenStandby,
 }) {
+  const [now, setNow] = useState(() => new Date());
   const [weatherModalOpen, setWeatherModalOpen] = useState(false);
+
+  useEffect(() => {
+    const intervalMs = settings.showSeconds ? 1000 : 15000;
+    const timer = setInterval(() => setNow(new Date()), intervalMs);
+    return () => clearInterval(timer);
+  }, [settings.showSeconds]);
 
   const rawHours = now.getHours();
   const displayHours = settings.clock24h ? rawHours : rawHours % 12 || 12;
@@ -55,22 +64,24 @@ export default function ClockWeatherWidget({
   const ss = String(now.getSeconds()).padStart(2, '0');
   const ampm = settings.clock24h ? '' : rawHours >= 12 ? 'PM' : 'AM';
   const secProgress = (now.getSeconds() / 59) * 100;
+  const colonDim = settings.showSeconds && now.getSeconds() % 2 === 1;
 
   return (
-    <section className="bento-card flex flex-col justify-between p-5 lg:p-6 h-full min-h-[250px] lg:min-h-0 relative overflow-hidden">
-      {/* Subtle ambient corner glow */}
+    <section className="bento-card flex flex-col justify-between p-4 lg:p-5 h-full min-h-[210px] lg:min-h-0 relative overflow-hidden">
+      {/* Lightweight radial glow (no expensive GPU blur filter) */}
       <div
-        className="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full blur-3xl opacity-45"
-        style={{ background: 'var(--glow-primary)' }}
+        className="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full"
+        style={{
+          background: 'radial-gradient(circle, var(--glow-primary) 0%, transparent 70%)',
+        }}
       />
 
       {/* Top Date + StandBy */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span
-            className={`inline-block w-2 h-2 rounded-full ${
-              isNightTheme ? 'bg-amber-500/80' : 'bg-emerald-400'
-            }`}
+            className="inline-block w-2 h-2 rounded-full"
+            style={{ backgroundColor: isNightTheme ? 'var(--accent-primary)' : '#34d399' }}
           />
           <span
             className="text-xs uppercase tracking-[0.18em] font-semibold"
@@ -94,29 +105,29 @@ export default function ClockWeatherWidget({
         </button>
       </div>
 
-      {/* Hero Digital Clock — Extra Spacious & Glanceable */}
-      <div className="my-auto py-3">
+      {/* Proportional Digital Clock */}
+      <div className="my-auto py-1">
         <div
           className="font-mono-num font-bold tracking-tight leading-none flex items-baseline select-none"
           style={{
             color: 'var(--accent-clock)',
-            fontSize: 'clamp(3.6rem, 6.4vw, 5.75rem)',
+            fontSize: 'clamp(2.35rem, 3.6vw, 3.45rem)',
           }}
         >
           <span>{hh}</span>
-          <span className="animate-colon mx-0.5 opacity-80">:</span>
+          <span className="mx-0.5" style={{ opacity: colonDim ? 0.35 : 0.85 }}>:</span>
           <span>{mm}</span>
           {settings.showSeconds && (
             <span
-              className="font-mono-num font-medium ml-2.5 opacity-55"
-              style={{ fontSize: 'clamp(1.35rem, 2.2vw, 2.1rem)' }}
+              className="font-mono-num font-medium ml-2 opacity-55"
+              style={{ fontSize: 'clamp(1rem, 1.4vw, 1.35rem)' }}
             >
               {ss}
             </span>
           )}
           {ampm && (
             <span
-              className="text-sm font-semibold ml-2 tracking-widest opacity-65"
+              className="text-xs font-semibold ml-1.5 tracking-widest opacity-65"
               style={{ color: 'var(--text-secondary)' }}
             >
               {ampm}
@@ -126,7 +137,7 @@ export default function ClockWeatherWidget({
 
         {/* Hairline seconds sweep bar */}
         <div
-          className="w-full h-[2px] rounded-full overflow-hidden mt-3"
+          className="w-full h-[2px] rounded-full overflow-hidden mt-2.5"
           style={{ backgroundColor: 'var(--border-subtle)' }}
         >
           <div
@@ -170,11 +181,16 @@ export default function ClockWeatherWidget({
                   <span
                     className={`inline-flex items-center gap-0.5 text-[10px] font-mono-num font-semibold px-1.5 py-0.5 rounded ${
                       isNightTheme
-                        ? 'bg-amber-500/15 text-amber-400'
+                        ? ''
                         : highRainRisk
                           ? 'bg-sky-500/20 text-sky-300'
                           : 'bg-slate-500/15 text-slate-300'
                     }`}
+                    style={
+                      isNightTheme
+                        ? { backgroundColor: 'var(--glow-primary)', color: 'var(--accent-primary)' }
+                        : undefined
+                    }
                   >
                     <Droplets className="w-2.5 h-2.5" />
                     {hasData ? `${loc.rainChance}%` : '-'}
@@ -201,7 +217,7 @@ export default function ClockWeatherWidget({
       {/* Weather Detail Popup Modal */}
       {weatherModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
           onClick={() => setWeatherModalOpen(false)}
         >
           <div
@@ -323,10 +339,10 @@ export default function ClockWeatherWidget({
                                         backgroundColor:
                                           h.rainChance >= 50
                                             ? isNightTheme
-                                              ? '#f59e0b'
+                                              ? 'var(--accent-primary)'
                                               : '#38bdf8'
                                             : isNightTheme
-                                              ? '#78350f'
+                                              ? 'var(--text-muted)'
                                               : 'rgba(148,163,184,0.4)',
                                       }}
                                     />
@@ -357,4 +373,4 @@ export default function ClockWeatherWidget({
       )}
     </section>
   );
-}
+});

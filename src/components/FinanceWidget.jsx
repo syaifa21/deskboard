@@ -12,7 +12,7 @@ import {
 import { FINANCE_POTS } from '../data/defaultData';
 import { formatRupiah, formatShortDate, getCurrentMonthKey, getOffsetIsoDate } from '../utils/format';
 
-export default function FinanceWidget({ transactions, setTransactions, isNightTheme }) {
+export default React.memo(function FinanceWidget({ transactions, setTransactions, isNightTheme }) {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
   const [filterPot, setFilterPot] = useState('all');
@@ -102,7 +102,7 @@ export default function FinanceWidget({ transactions, setTransactions, isNightTh
   };
 
   return (
-    <section className="bento-card p-5 lg:p-6 flex flex-col justify-between gap-4 h-full min-h-[220px] lg:min-h-0 overflow-hidden">
+    <section className="bento-card p-4 lg:p-5 flex flex-col justify-between gap-3 h-full min-h-[220px] lg:min-h-0 overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
@@ -147,34 +147,34 @@ export default function FinanceWidget({ transactions, setTransactions, isNightTh
       </div>
 
       {/* Hero Sisa Saldo + Masuk / Keluar */}
-      <div className="flex flex-wrap items-end justify-between gap-3">
+      <div className="flex flex-col gap-2.5">
         <div>
           <span className="text-[10px] uppercase tracking-wider block" style={{ color: 'var(--text-muted)' }}>
             Sisa Saldo Bulan Ini
           </span>
-          <span className="font-mono-num text-2xl lg:text-3xl font-bold leading-tight block mt-0.5">
+          <span className="font-mono-num text-2xl font-bold leading-tight block mt-0.5">
             {formatRupiah(summary.balance)}
           </span>
         </div>
 
-        <div className="flex items-center gap-4 text-right font-mono-num">
-          <div>
-            <span className="text-[10px] block" style={{ color: 'var(--text-muted)' }}>Masuk</span>
-            <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--accent-sawah)' }}>
+        <div className="grid grid-cols-2 gap-2 font-mono-num">
+          <div className="bento-inset px-3 py-1.5 flex items-center justify-between">
+            <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Masuk</span>
+            <span className="text-xs font-bold" style={{ color: 'var(--accent-sawah)' }}>
               +{formatRupiah(summary.income, true)}
             </span>
           </div>
-          <div className="border-l pl-4" style={{ borderColor: 'var(--border-subtle)' }}>
-            <span className="text-[10px] block" style={{ color: 'var(--text-muted)' }}>Keluar</span>
-            <span className="text-xs sm:text-sm font-bold" style={{ color: 'var(--accent-danger)' }}>
+          <div className="bento-inset px-3 py-1.5 flex items-center justify-between">
+            <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Keluar</span>
+            <span className="text-xs font-bold" style={{ color: 'var(--accent-danger)' }}>
               -{formatRupiah(summary.expense, true)}
             </span>
           </div>
         </div>
       </div>
 
-      {/* 4 Compact Pos Chips (Click to Filter History Popup) */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      {/* 2x2 Pos Saldo Grid (Clean & Spacious in 4-col Card) */}
+      <div className="grid grid-cols-2 gap-2">
         {FINANCE_POTS.map((pot) => {
           const val = summary.potBalances[pot.id] || 0;
           return (
@@ -202,7 +202,7 @@ export default function FinanceWidget({ transactions, setTransactions, isNightTh
       {/* ================= POPUP 1: RIWAYAT TRANSAKSI ================= */}
       {historyModalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
           onClick={() => setHistoryModalOpen(false)}
         >
           <div
@@ -305,7 +305,7 @@ export default function FinanceWidget({ transactions, setTransactions, isNightTh
                           style={{
                             color: isIncome
                               ? isNightTheme
-                                ? '#fbbf24'
+                                ? 'var(--accent-primary)'
                                 : 'var(--accent-sawah)'
                               : 'var(--accent-danger)',
                           }}
@@ -334,7 +334,7 @@ export default function FinanceWidget({ transactions, setTransactions, isNightTh
       {/* ================= POPUP 2: QUICK-ADD TRANSAKSI ================= */}
       {addModalOpen && (
         <div
-          className="fixed inset-0 z-[60] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4"
           onClick={() => setAddModalOpen(false)}
         >
           <form
@@ -455,4 +455,4 @@ export default function FinanceWidget({ transactions, setTransactions, isNightTh
       )}
     </section>
   );
-}
+});

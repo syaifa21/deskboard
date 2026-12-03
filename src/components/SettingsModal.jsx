@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
-import { X, Download, Upload, RotateCcw, Moon, Sprout, Clock } from 'lucide-react';
+import { X, Download, Upload, RotateCcw, Moon, Sprout, Clock, Palette } from 'lucide-react';
 import { formatNumber } from '../utils/format';
+import { OLED_COLOR_PRESETS } from '../data/defaultData';
 
 export default function SettingsModal({
   open,
@@ -32,7 +33,7 @@ export default function SettingsModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
       <div className="bento-card w-full max-w-lg p-5 flex flex-col gap-4 max-h-[90vh] overflow-y-auto slim-scroll">
         <div className="flex items-center justify-between">
           <div>
@@ -80,6 +81,47 @@ export default function SettingsModal({
                 className="bento-card px-2.5 py-1.5 text-xs font-mono-num outline-none"
               />
             </label>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between text-xs mb-1.5">
+              <span className="inline-flex items-center gap-1" style={{ color: 'var(--text-secondary)' }}>
+                <Palette className="w-3 h-3" />
+                Warna Aksen OLED
+              </span>
+              <span className="font-mono-num text-[11px] font-semibold">
+                {(settings.oledColor || '#f59e0b').toUpperCase()}
+              </span>
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                {OLED_COLOR_PRESETS.map((preset) => {
+                  const selected = (settings.oledColor || '#f59e0b').toLowerCase() === preset.hex.toLowerCase();
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => onUpdateSettings({ oledColor: preset.hex })}
+                      title={preset.name}
+                      className="w-6 h-6 rounded-full border-2 transition hover:scale-110 cursor-pointer"
+                      style={{
+                        backgroundColor: preset.hex,
+                        borderColor: selected ? '#ffffff' : 'rgba(255,255,255,0.2)',
+                      }}
+                    />
+                  );
+                })}
+              </div>
+              <label className="inline-flex items-center gap-1.5 text-[11px] px-2 py-1 rounded-lg border cursor-pointer" style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-card)' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>Custom</span>
+                <input
+                  type="color"
+                  value={settings.oledColor || '#f59e0b'}
+                  onChange={(e) => onUpdateSettings({ oledColor: e.target.value })}
+                  className="w-6 h-5 bg-transparent border-0 cursor-pointer"
+                />
+              </label>
+            </div>
           </div>
 
           <div>

@@ -1,10 +1,12 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   Sparkles,
   RefreshCw,
   Send,
   X,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   MessageSquare,
   Loader2,
   AlertCircle,
@@ -17,6 +19,11 @@ import {
   Lock,
   Cpu,
   Camera,
+  Users,
+  Wallet,
+  Sprout,
+  ShieldCheck,
+  Globe,
 } from 'lucide-react';
 import {
   calculateHST,
@@ -25,12 +32,15 @@ import {
   getPlotSeasonRent,
   getCurrentMonthKey,
   getOffsetIsoDate,
+  formatRupiah,
 } from '../utils/format';
 
 const GEMINI_API_URL = './api/gemini.php';
 const KNOWLEDGE_API_URL = './api/knowledge.php';
 const LOCAL_CACHE_KEY = 'deskboard_v1_ai_briefing';
 const LOCAL_MODEL_KEY = 'deskboard_v1_ai_locked_model';
+const LOCAL_ROLE_KEY = 'deskboard_v1_ai_active_role';
+const LOCAL_CHAT_KEY = 'deskboard_v1_ai_chat_by_role';
 
 function formatBytes(bytes) {
   const n = Number(bytes) || 0;
@@ -174,11 +184,67 @@ function renderAiAnswer(text) {
   return <div className="flex flex-col gap-0.5">{nodes}</div>;
 }
 
-const QUICK_PROMPTS = [
-  'Evaluasi modal & BEP sawah musim ini',
-  'Cek cuaca sawah & saran semprot/pupuk hari ini',
-  'Saran prioritas fokus & arus kas bulan ini',
+const AI_ROLES = [
+  {
+    id: 'panel',
+    name: 'Panel 3 Ahli',
+    short: 'Panel',
+    emoji: '🤝',
+    subtitle: 'Diskusi bareng 3 spesialis + opsi keputusan',
+    accent: 'var(--accent-primary)',
+    Icon: Users,
+  },
+  {
+    id: 'keuangan',
+    name: 'Ahli Keuangan',
+    short: 'Keuangan',
+    emoji: '💰',
+    subtitle: 'RAB, BEP, HPP, ROI, arus kas & simulasi',
+    accent: 'var(--accent-primary)',
+    Icon: Wallet,
+  },
+  {
+    id: 'pertanian',
+    name: 'Ahli Pertanian',
+    short: 'Pertanian',
+    emoji: '🌾',
+    subtitle: 'HST, pupuk BWD, AWD, cuaca semprot & OPT',
+    accent: 'var(--accent-sawah)',
+    Icon: Sprout,
+  },
+  {
+    id: 'auditor',
+    name: 'Auditor',
+    short: 'Auditor',
+    emoji: '🔍',
+    subtitle: 'Cek kebocoran, anomali, duplikat & risiko',
+    accent: 'var(--accent-weather)',
+    Icon: ShieldCheck,
+  },
 ];
+
+const ROLE_QUICK_PROMPTS = {
+  panel: [
+    'Saya bingung prioritas modal & perawatan minggu ini, bantu diskusi',
+    'Evaluasi menyeluruh sawah, RAB/BEP & arus kas saya sekarang',
+    'Kalau harga GKP turun ke Rp6.000/kg, strategi terbaik apa?',
+  ],
+  keuangan: [
+    'Hitung lengkap RAB, BEP, HPP & estimasi profit semua petak',
+    'Bandingkan RAB modal sawah vs pengeluaran riil Dompet Sawah',
+    'Simulasi bagi hasil Catu 6:1 vs Maro & kondisi saldo dompet',
+  ],
+  pertanian: [
+    'Evaluasi HST semua petak, pupuk BWD & jadwal AWD hari ini',
+    'Cek cuaca sawah & aman tidak untuk semprot hari ini?',
+    'Cek risiko OPT & rotasi bahan aktif IRAC/FRAC dari jurnal terakhir',
+  ],
+  auditor: [
+    'Audit lengkap pembukuan sawah & keuangan: cari kebocoran & anomali',
+    'Cek potensi transaksi duplikat & selisih RAB vs kas riil',
+    'Audit kasbon, utang jatuh tempo & risiko BEP vs HPP Bulog',
+  ],
+};
 
 function readPin() {
   try {
@@ -192,6 +258,7 @@ export default React.memo(function AiAdvisorStrip({
   weather,
   sawahData,
   transactions,
+  debts = [],
   goals,
   plannerData,
   settings,
@@ -212,14 +279,63 @@ export default React.memo(function AiAdvisorStrip({
   const [error, setError] = useState('');
   const [tickerIdx, setTickerIdx] = useState(0);
 
-  // Tanya Gemini state
+  // Multi-role Discussion Room state
+  const [activeRole, setActiveRole] = useState(() => {
+    try {
+      const saved = window.localStorage.getItem(LOCAL_ROLE_KEY);
+      if (saved && ['panel', 'keuangan', 'pertanian', 'auditor'].includes(saved)) return saved;
+    } catch {
+      // ignore
+    }
+    return 'panel';
+  });
+  const [chatByRole, setChatByRole] = useState(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem(LOCAL_CHAT_KEY) || '{}');
+      if (saved && typeof saved === 'object') return saved;
+    } catch {
+      // ignore
+    }
+    return {};
+  });
   const [question, setQuestion] = useState('');
   const [asking, setAsking] = useState(false);
-  const [qaHistory, setQaHistory] = useState([]);
   const [askError, setAskError] = useState('');
+  const [briefingExpanded, setBriefingExpanded] = useState(false);
+  const [dbSnapshot, setDbSnapshot] = useState(null);
+  const chatEndRef = useRef(null);
+
+  const qaHistory = useMemo(
+    () => (Array.isArray(chatByRole[activeRole]) ? chatByRole[activeRole] : []),
+    [chatByRole, activeRole]
+  );
+
+  const selectRole = (roleId) => {
+    setActiveRole(roleId);
+    setAskError('');
+    try {
+      window.localStorage.setItem(LOCAL_ROLE_KEY, roleId);
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(LOCAL_CHAT_KEY, JSON.stringify(chatByRole));
+    } catch {
+      // ignore
+    }
+  }, [chatByRole]);
 
   // Modal tab & Knowledge Base (PDF/TXT) state
   const [modalTab, setModalTab] = useState('advisor');
+
+  useEffect(() => {
+    if (modalOpen && modalTab === 'advisor') {
+      chatEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }
+  }, [qaHistory.length, asking, activeRole, modalOpen, modalTab]);
   const [doctorPhoto, setDoctorPhoto] = useState('');
   const [doctorPlotId, setDoctorPlotId] = useState(() => sawahData?.plots?.[0]?.id || '');
   const [doctorNote, setDoctorNote] = useState('');
@@ -599,7 +715,7 @@ export default React.memo(function AiAdvisorStrip({
     }
   };
 
-  // Build compact live context snapshot for Gemini
+  // Build full live context snapshot (weather + fallback full state when MySQL unavailable)
   const buildContext = useCallback(() => {
     const plots = sawahData?.plots || [];
     const expenses = sawahData?.expenses || [];
@@ -622,7 +738,7 @@ export default React.memo(function AiAdvisorStrip({
     let expense = 0;
     monthlyTx.forEach((t) => {
       if (t.type === 'income') income += Number(t.amount) || 0;
-      else expense += Number(t.amount) || 0;
+      else if (t.type === 'expense') expense += Number(t.amount) || 0;
     });
 
     const todayIso = getOffsetIsoDate(0);
@@ -632,9 +748,19 @@ export default React.memo(function AiAdvisorStrip({
         lokasi: l.name,
         peran: l.role,
         suhuC: l.temp ?? null,
+        kelembapanPersen: l.humidity ?? null,
+        anginKmJam: l.windSpeed ?? null,
         peluangHujanPersen: l.rainChance ?? null,
         hujanMaksHariIniPersen: l.todayMaxRain ?? null,
       })),
+      rawState: {
+        settings,
+        sawahData,
+        transactions,
+        debts,
+        goals,
+        plannerData,
+      },
       sawah: {
         musimAktif: activeSeasonName,
         totalBata,
@@ -656,7 +782,7 @@ export default React.memo(function AiAdvisorStrip({
             pengingat: phase.reminder,
           };
         }),
-        jurnalTerakhir: logs.slice(0, 3).map((l) => ({
+        jurnalTerakhir: logs.slice(0, 5).map((l) => ({
           tanggal: l.date,
           hst: l.hst,
           jenis: l.type,
@@ -682,7 +808,71 @@ export default React.memo(function AiAdvisorStrip({
         persen: Math.round(((Number(g.current) || 0) / Math.max(1, Number(g.target) || 1)) * 100),
       })),
     };
-  }, [weather, sawahData, transactions, goals, plannerData, settings]);
+  }, [weather, sawahData, transactions, debts, goals, plannerData, settings]);
+
+  // Hitung ringkasan lokal langsung untuk bar status (dan akan diperkaya dari server MySQL saat modal dibuka)
+  const localSnapshot = useMemo(() => {
+    const plots = sawahData?.plots || [];
+    const expenses = sawahData?.expenses || [];
+    const seasons = sawahData?.seasons || [];
+    const firstSeasonId = seasons[0]?.id || 'mt-2026-1';
+    const activeSeasonId = sawahData?.activeSeasonId || firstSeasonId;
+    const bataPerBau = settings?.bataPerBau || 500;
+    const seasonExpenses = expenses.filter((e) => (e.seasonId || firstSeasonId) === activeSeasonId);
+    const opCost = seasonExpenses.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+    const rentCost = plots.reduce((s, p) => s + getPlotSeasonRent(p), 0);
+    const totalRabRp = opCost + rentCost;
+    const estKg = plots.reduce(
+      (s, p) => s + bataToBau(Number(p.luasBata) || 0, bataPerBau) * (Number(p.simTonPerBau) || 5.5) * 1000,
+      0
+    );
+    const bepHargaGkpRp = estKg > 0 ? Math.round(totalRabRp / estKg) : 0;
+    let saldoSawahRp = 0;
+    (transactions || []).forEach((t) => {
+      const pot = String(t.pot || '');
+      if (pot !== 'sawah' && !/sawah|tani|padi/i.test(pot)) return;
+      const amt = Number(t.amount) || 0;
+      if (t.type === 'income' || t.type === 'transfer_in') saldoSawahRp += amt;
+      else saldoSawahRp -= amt;
+    });
+    return { totalRabRp, bepHargaGkpRp, saldoSawahRp, skorAudit: null, temuanAudit: null, source: 'web-local' };
+  }, [sawahData, transactions, settings]);
+
+  const activeSnapshot = dbSnapshot || localSnapshot;
+
+  const fetchSnapshot = useCallback(async () => {
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      const pin = readPin();
+      if (pin) headers['X-Deskboard-Pin'] = pin;
+      const res = await fetch(GEMINI_API_URL, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ action: 'snapshot', context: buildContext() }),
+      });
+      const ct = res.headers.get('content-type') || '';
+      if (!ct.includes('json')) return;
+      const data = await res.json();
+      if (!data.ok) return;
+      setDbSnapshot({
+        totalRabRp: data.sawahSummary?.totalRabRp ?? 0,
+        bepHargaGkpRp: data.sawahSummary?.bepHargaGkpRp ?? 0,
+        saldoSawahRp: data.keuanganSummary?.saldoDanaSawahRp ?? 0,
+        saldoPribadiRp: data.keuanganSummary?.saldoPribadiRp ?? 0,
+        skorAudit: data.auditSummary?.skorKesehatan ?? 100,
+        temuanAudit: data.auditSummary?.jumlahTemuan ?? 0,
+        source: data.source || 'mysql',
+      });
+    } catch {
+      // ignore
+    }
+  }, [buildContext]);
+
+  useEffect(() => {
+    if (modalOpen && modalTab === 'advisor') {
+      fetchSnapshot();
+    }
+  }, [modalOpen, modalTab, fetchSnapshot]);
 
   const fetchBriefing = useCallback(
     async (force = false) => {
@@ -775,6 +965,10 @@ export default React.memo(function AiAdvisorStrip({
   const handleAsk = async (promptText, opts = {}) => {
     const q = (typeof promptText === 'string' ? promptText : question).trim();
     if (!q || asking) return;
+    const targetRole = opts.role || activeRole;
+    if (opts.role && opts.role !== activeRole) {
+      selectRole(opts.role);
+    }
     setAsking(true);
     setAskError('');
     try {
@@ -787,6 +981,7 @@ export default React.memo(function AiAdvisorStrip({
         headers,
         body: JSON.stringify({
           action: 'ask',
+          role: targetRole,
           question: q,
           model: lockedModel || undefined,
           webSearch: opts.webSearch || 'auto',
@@ -808,20 +1003,31 @@ export default React.memo(function AiAdvisorStrip({
         setAskError(data.error || 'Gagal mendapatkan jawaban AI.');
         return;
       }
-      setQaHistory((prev) =>
-        [
-          {
-            q,
-            a: data.answer,
-            model: data.model,
-            cached: Boolean(data.cached),
-            webStored: Boolean(data.webStored),
-            webError: data.webError || '',
-            sources: Array.isArray(data.sources) ? data.sources : [],
-          },
+      const roleMeta = AI_ROLES.find((r) => r.id === (data.role || targetRole)) || AI_ROLES[0];
+      const entry = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        q,
+        a: data.answer,
+        role: roleMeta.id,
+        roleName: data.roleName || roleMeta.name,
+        roleEmoji: data.roleEmoji || roleMeta.emoji,
+        model: data.model,
+        cached: Boolean(data.cached),
+        webStored: Boolean(data.webStored),
+        webError: data.webError || '',
+        sources: Array.isArray(data.sources) ? data.sources : [],
+        ts: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+      };
+      setChatByRole((prev) => {
+        const list = Array.isArray(prev[roleMeta.id]) ? prev[roleMeta.id] : [];
+        return {
           ...prev,
-        ].slice(0, 6)
-      );
+          [roleMeta.id]: [...list, entry].slice(-12),
+        };
+      });
+      if (data.snapshot) {
+        setDbSnapshot(data.snapshot);
+      }
       setQuestion('');
       if (data.webStored) {
         setIndexStats((s) => (s ? { ...s, chunkCount: (s.chunkCount || 0) + 1 } : s));
@@ -835,7 +1041,7 @@ export default React.memo(function AiAdvisorStrip({
   };
 
   const handleClearChat = async () => {
-    setQaHistory([]);
+    setChatByRole((prev) => ({ ...prev, [activeRole]: [] }));
     setAskError('');
     try {
       const headers = { 'Content-Type': 'application/json' };
@@ -844,7 +1050,7 @@ export default React.memo(function AiAdvisorStrip({
       await fetch(GEMINI_API_URL, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ action: 'clear_history', channel: 'web' }),
+        body: JSON.stringify({ action: 'clear_history', channel: 'web', role: activeRole }),
       });
     } catch {
       // abaikan
@@ -912,45 +1118,49 @@ export default React.memo(function AiAdvisorStrip({
               color: 'var(--accent-primary)',
             }}
           >
-            <MessageSquare className="w-3 h-3" />
-            <span className="hidden sm:inline">Tanya AI</span>
+            <Users className="w-3 h-3" />
+            <span className="hidden sm:inline">Tim Ahli AI</span>
             <ChevronRight className="w-3 h-3 opacity-70" />
           </button>
         </div>
       </div>
 
-      {/* ================= POPUP: SARAN HARIAN & TANYA GEMINI ================= */}
+      {/* ================= POPUP: RUANG DISKUSI TIM AHLI AI ================= */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-2.5 sm:p-4"
           onClick={() => setModalOpen(false)}
         >
           <div
-            className="bento-card w-full max-w-2xl p-5 flex flex-col gap-4 max-h-[90vh] overflow-hidden"
+            className="bento-card w-full max-w-3xl p-4 sm:p-5 flex flex-col gap-3 max-h-[92vh] overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <Sparkles className="w-4 h-4" style={{ color: 'var(--accent-primary)' }} />
-                <div>
-                  <h3 className="font-display text-base font-semibold">Saran AI · Deskboard Advisor</h3>
-                  <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                    Membaca cuaca 2 titik, HST &amp; modal sawah, keuangan, agenda, &amp; materi PDF
+              <div className="flex items-center gap-2 min-w-0">
+                <Sparkles className="w-4 h-4 shrink-0" style={{ color: 'var(--accent-primary)' }} />
+                <div className="min-w-0">
+                  <h3 className="font-display text-base font-semibold truncate">Tim Ahli AI · Deskboard Advisor</h3>
+                  <p className="text-[11px] truncate" style={{ color: 'var(--text-muted)' }}>
+                    Full DB MySQL (RAB, BEP, Kas, Audit) · 3 Peran Spesialis · Referensi Web &amp; PDF
                     {briefing?.model ? ` · ${briefing.model}` : ''}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {modalTab === 'advisor' ? (
                   <button
                     type="button"
-                    onClick={() => fetchBriefing(true)}
+                    onClick={() => {
+                      fetchBriefing(true);
+                      fetchSnapshot();
+                    }}
                     disabled={loading}
                     className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs border cursor-pointer"
                     style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-inset)' }}
+                    title="Segarkan data & briefing harian"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-                    Perbarui
+                    <span className="hidden sm:inline">Perbarui</span>
                   </button>
                 ) : (
                   <button
@@ -974,7 +1184,7 @@ export default React.memo(function AiAdvisorStrip({
               </div>
             </div>
 
-            {/* Tab Switcher: Saran & Tanya | Dokter Padi | Materi AI */}
+            {/* Tab Switcher: Diskusi AI | Dokter Padi | Materi AI */}
             <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl border" style={{ backgroundColor: 'var(--bg-inset)', borderColor: 'var(--border-subtle)' }}>
               <button
                 type="button"
@@ -986,8 +1196,8 @@ export default React.memo(function AiAdvisorStrip({
                     : { color: 'var(--text-secondary)' }
                 }
               >
-                <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Tanya AI</span>
+                <MessageSquare className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Diskusi Tim Ahli</span>
               </button>
               <button
                 type="button"
@@ -1414,251 +1624,466 @@ export default React.memo(function AiAdvisorStrip({
                 </>
               ) : (
                 <>
-              {unconfigured && (
-                <div className="bento-inset p-3.5 text-xs flex flex-col gap-1.5 border" style={{ borderColor: 'var(--accent-primary)' }}>
-                  <div className="font-semibold flex items-center gap-1.5" style={{ color: 'var(--accent-primary)' }}>
-                    <AlertCircle className="w-4 h-4" />
-                    Token API Gemini belum dipasang
-                  </div>
-                  <p style={{ color: 'var(--text-secondary)' }}>
-                    Tambahkan baris berikut ke dalam file <code>api/config.php</code> di hosting, lalu klik <strong>Perbarui</strong>:
-                  </p>
-                  <pre className="bento-card p-2 text-[11px] font-mono-num overflow-x-auto">
-                    {`'gemini_api_key' => 'AIzaSy...token_kamu...',`}
-                  </pre>
-                </div>
-              )}
-
-              {error && (
-                <p className="text-xs px-3 py-2 rounded-lg border" style={{ borderColor: 'var(--accent-danger)', color: 'var(--accent-danger)' }}>
-                  {error}
-                </p>
-              )}
-
-              {/* Daily Briefing Cards (Format Tetap: Sawah, Keuangan, Tugas, Fokus, Saran, Quote) */}
-              {briefing?.briefing && (
-                <div className="flex flex-col gap-2.5">
-                  {briefing.briefing.headline && (
-                    <div
-                      className="rounded-xl p-3.5 border"
-                      style={{
-                        backgroundColor: 'var(--glow-primary)',
-                        borderColor: 'var(--border-strong)',
-                      }}
-                    >
-                      <span className="text-[10px] uppercase tracking-wider font-semibold block" style={{ color: 'var(--accent-primary)' }}>
-                        Prioritas Hari Ini
-                      </span>
-                      <p className="text-sm font-semibold mt-0.5">{briefing.briefing.headline}</p>
+                  {unconfigured && (
+                    <div className="bento-inset p-3.5 text-xs flex flex-col gap-1.5 border" style={{ borderColor: 'var(--accent-primary)' }}>
+                      <div className="font-semibold flex items-center gap-1.5" style={{ color: 'var(--accent-primary)' }}>
+                        <AlertCircle className="w-4 h-4" />
+                        Token API Gemini / Groq belum dipasang
+                      </div>
+                      <p style={{ color: 'var(--text-secondary)' }}>
+                        Tambahkan baris berikut ke dalam file <code>api/config.php</code> di hosting, lalu klik <strong>Perbarui</strong>:
+                      </p>
+                      <pre className="bento-card p-2 text-[11px] font-mono-num overflow-x-auto">
+                        {`'gemini_api_key' => 'AIzaSy...token_kamu...',`}
+                      </pre>
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {(briefing.briefing.items || []).map((item, idx) => {
-                      const areaColor = isNightTheme
-                        ? 'var(--accent-primary)'
-                        : item.area === 'Sawah'
-                          ? 'var(--accent-sawah)'
-                          : item.area === 'Keuangan'
-                            ? 'var(--accent-primary)'
-                            : item.area === 'Tugas'
+                  {error && (
+                    <p className="text-xs px-3 py-2 rounded-lg border" style={{ borderColor: 'var(--accent-danger)', color: 'var(--accent-danger)' }}>
+                      {error}
+                    </p>
+                  )}
+
+                  {/* Live Exact DB Snapshot Bar (RAB, BEP, Saldo Sawah, Skor Audit) */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    <div className="bento-inset px-2.5 py-2 flex flex-col">
+                      <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Total RAB Sawah</span>
+                      <span className="font-mono-num text-xs font-bold" style={{ color: 'var(--accent-primary)' }}>
+                        {formatRupiah(activeSnapshot?.totalRabRp || 0)}
+                      </span>
+                    </div>
+                    <div className="bento-inset px-2.5 py-2 flex flex-col">
+                      <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>BEP vs HPP Bulog</span>
+                      <span
+                        className="font-mono-num text-xs font-bold"
+                        style={{
+                          color: (activeSnapshot?.bepHargaGkpRp || 0) <= 6500 ? 'var(--accent-sawah)' : 'var(--accent-danger)',
+                        }}
+                      >
+                        {formatRupiah(activeSnapshot?.bepHargaGkpRp || 0)}/kg
+                      </span>
+                    </div>
+                    <div className="bento-inset px-2.5 py-2 flex flex-col">
+                      <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Saldo Dana Sawah</span>
+                      <span className="font-mono-num text-xs font-bold" style={{ color: 'var(--text-primary)' }}>
+                        {formatRupiah(activeSnapshot?.saldoSawahRp || 0)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        selectRole('auditor');
+                        handleAsk(ROLE_QUICK_PROMPTS.auditor[0], { role: 'auditor' });
+                      }}
+                      disabled={asking}
+                      className="bento-inset px-2.5 py-2 flex flex-col text-left cursor-pointer hover:border-[var(--border-strong)] transition"
+                      title="Klik untuk langsung audit pembukuan"
+                    >
+                      <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                        Pra-Audit ({activeSnapshot?.source === 'mysql' ? 'MySQL' : 'Live'})
+                      </span>
+                      <span
+                        className="font-mono-num text-xs font-bold"
+                        style={{
+                          color:
+                            activeSnapshot?.skorAudit == null
                               ? 'var(--accent-weather)'
-                              : item.area === 'Fokus'
-                                ? 'var(--accent-music)'
-                                : 'var(--accent-sawah)';
+                              : activeSnapshot.skorAudit >= 80
+                                ? 'var(--accent-sawah)'
+                                : activeSnapshot.skorAudit >= 60
+                                  ? 'var(--accent-primary)'
+                                  : 'var(--accent-danger)',
+                        }}
+                      >
+                        {activeSnapshot?.skorAudit != null
+                          ? `${activeSnapshot.skorAudit}/100 · ${activeSnapshot.temuanAudit || 0} temuan`
+                          : 'Klik untuk Audit →'}
+                      </span>
+                    </button>
+                  </div>
+
+                  {/* Role Selector (4 Peran Spesialis) */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                    {AI_ROLES.map((role) => {
+                      const isActive = activeRole === role.id;
+                      const count = Array.isArray(chatByRole[role.id]) ? chatByRole[role.id].length : 0;
+                      const RoleIcon = role.Icon;
                       return (
-                        <div key={idx} className="bento-inset p-3 flex flex-col gap-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <span
-                              className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded"
-                              style={{ backgroundColor: 'var(--bg-card)', color: areaColor }}
-                            >
-                              {item.area}
+                        <button
+                          key={role.id}
+                          type="button"
+                          onClick={() => selectRole(role.id)}
+                          className="p-2.5 rounded-xl border text-left transition cursor-pointer flex flex-col gap-0.5"
+                          style={
+                            isActive
+                              ? {
+                                  backgroundColor: 'var(--bg-card)',
+                                  borderColor: role.accent,
+                                  boxShadow: '0 0 0 1px var(--border-strong)',
+                                }
+                              : {
+                                  backgroundColor: 'var(--bg-inset)',
+                                  borderColor: 'var(--border-subtle)',
+                                  opacity: 0.85,
+                                }
+                          }
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="inline-flex items-center gap-1 text-xs font-semibold" style={{ color: isActive ? role.accent : 'var(--text-primary)' }}>
+                              <RoleIcon className="w-3.5 h-3.5 shrink-0" />
+                              <span className="truncate">{role.name}</span>
                             </span>
-                            {item.priority === 'high' && (
-                              <span className="text-[9px] uppercase font-bold" style={{ color: 'var(--accent-danger)' }}>
-                                Penting
+                            {count > 0 && (
+                              <span
+                                className="text-[9px] font-mono-num px-1.5 py-0.2 rounded-full shrink-0"
+                                style={{ backgroundColor: 'var(--bg-inset)', color: role.accent }}
+                              >
+                                {count}
                               </span>
                             )}
                           </div>
-                          <p className="text-xs font-semibold mt-0.5">{item.title}</p>
-                          <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                            {item.tip}
-                          </p>
-                        </div>
+                          <span className="text-[10px] leading-tight line-clamp-2" style={{ color: 'var(--text-muted)' }}>
+                            {role.subtitle}
+                          </span>
+                        </button>
                       );
                     })}
+                  </div>
 
-                    {briefing.briefing.quote && (
-                      <div
-                        className="bento-inset p-3 flex flex-col justify-between gap-1.5 border"
-                        style={{ borderColor: 'var(--border-strong)' }}
+                  {/* Collapsible Daily Briefing Banner */}
+                  {briefing?.briefing && (
+                    <div className="bento-inset rounded-xl border overflow-hidden" style={{ borderColor: 'var(--border-subtle)' }}>
+                      <button
+                        type="button"
+                        onClick={() => setBriefingExpanded((v) => !v)}
+                        className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left cursor-pointer"
                       >
-                        <span
-                          className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded w-fit"
-                          style={{ backgroundColor: 'var(--bg-card)', color: 'var(--accent-primary)' }}
-                        >
-                          Quote
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span
+                            className="text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded shrink-0"
+                            style={{ backgroundColor: 'var(--glow-primary)', color: 'var(--accent-primary)' }}
+                          >
+                            Briefing Hari Ini
+                          </span>
+                          <span className="text-xs font-medium truncate" style={{ color: 'var(--text-primary)' }}>
+                            {briefing.briefing.headline || 'Lihat ringkasan harian sawah, keuangan & tugas'}
+                          </span>
+                        </div>
+                        <span className="inline-flex items-center gap-1 text-[10px] shrink-0" style={{ color: 'var(--text-muted)' }}>
+                          {briefingExpanded ? 'Tutup' : 'Buka'}
+                          {briefingExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                         </span>
-                        <p className="text-xs italic leading-relaxed" style={{ color: 'var(--text-primary)' }}>
-                          &ldquo;{briefing.briefing.quote}&rdquo;
-                        </p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
+                      </button>
 
-              {/* Tanya AI Section */}
-              <div className="bento-inset p-3.5 flex flex-col gap-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs font-semibold">Tanya AI (dengan data live dashboard)</span>
-                    {qaHistory.length > 0 && (
-                      <span
-                        className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
-                        style={{ backgroundColor: 'var(--bg-card)', color: 'var(--accent-sawah)' }}
-                        title="Pertanyaan berikutnya otomatis menyambung konteks jawaban sebelumnya"
-                      >
-                        💬 Lanjutan aktif
-                      </span>
-                    )}
-                  </div>
-                  {qaHistory.length > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleClearChat}
-                      className="text-[10px] px-2 py-0.5 rounded-md border cursor-pointer font-medium"
-                      style={{
-                        backgroundColor: 'var(--bg-card)',
-                        borderColor: 'var(--border-strong)',
-                        color: 'var(--text-secondary)',
-                      }}
-                      title="Reset riwayat percakapan & mulai topik baru"
-                    >
-                      🆕 Obrolan Baru
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap gap-1.5">
-                  {QUICK_PROMPTS.map((qp) => (
-                    <button
-                      key={qp}
-                      type="button"
-                      disabled={asking}
-                      onClick={() => handleAsk(qp)}
-                      className="text-[11px] px-2.5 py-1 rounded-lg border transition hover:border-[var(--accent-primary)] cursor-pointer"
-                      style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
-                    >
-                      {qp}
-                    </button>
-                  ))}
-                </div>
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleAsk();
-                  }}
-                  className="flex items-center gap-2"
-                >
-                  <input
-                    type="text"
-                    placeholder="cth: Kalau harga GKP turun ke 6000, lahan sewa masih untung?"
-                    value={question}
-                    onChange={(e) => setQuestion(e.target.value)}
-                    className="bento-card flex-1 min-w-0 px-3 py-2 text-xs outline-none"
-                  />
-                  <button
-                    type="submit"
-                    disabled={asking || !question.trim()}
-                    className="px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
-                    style={{ backgroundColor: 'var(--accent-primary)', color: '#1a1002' }}
-                  >
-                    {asking ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                    Tanya
-                  </button>
-                  <button
-                    type="button"
-                    disabled={asking || !question.trim()}
-                    onClick={() => handleAsk(question, { webSearch: 'force' })}
-                    title="Cari di sumber terpercaya (go.id / ac.id) lalu simpan hasilnya ke Materi AI"
-                    className="px-2.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1 border cursor-pointer disabled:opacity-50"
-                    style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--accent-sawah)', color: 'var(--accent-sawah)' }}
-                  >
-                    🔎 <span className="hidden sm:inline">Cari Web</span>
-                  </button>
-                </form>
-
-                {askError && (
-                  <p className="text-[11px]" style={{ color: 'var(--accent-danger)' }}>
-                    {askError}
-                  </p>
-                )}
-
-                {qaHistory.length > 0 && (
-                  <div className="flex flex-col gap-2 pt-1">
-                    {qaHistory.map((item, idx) => (
-                      <div key={idx} className="bento-card p-3 flex flex-col gap-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-[11px] font-semibold" style={{ color: 'var(--accent-primary)' }}>
-                            Q: {item.q}
-                          </p>
-                          <div className="flex items-center gap-1 shrink-0">
-                            {item.webStored && (
-                              <span
-                                className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
-                                style={{ backgroundColor: 'var(--glow-primary)', color: 'var(--accent-primary)' }}
-                                title="Dicari dari sumber web terpercaya & disimpan ke Materi AI"
-                              >
-                                🌐 Disimpan ke Materi
-                              </span>
-                            )}
-                            {item.cached && (
-                              <span
-                                className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
-                                style={{ backgroundColor: 'var(--glow-sawah)', color: 'var(--accent-sawah)' }}
-                                title="Dijawab instan dari cache tanpa memakai token AI"
-                              >
-                                ⚡ Cache (0 token)
-                              </span>
-                            )}
-                            {item.model && (
-                              <span
-                                className="text-[9px] font-mono-num px-1.5 py-0.5 rounded"
-                                style={{ backgroundColor: 'var(--bg-inset)', color: 'var(--text-muted)' }}
-                              >
-                                {item.model}
-                              </span>
+                      {briefingExpanded && (
+                        <div className="px-3 pb-3 pt-1 flex flex-col gap-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            {(briefing.briefing.items || []).map((item, idx) => {
+                              const areaColor = isNightTheme
+                                ? 'var(--accent-primary)'
+                                : item.area === 'Sawah'
+                                  ? 'var(--accent-sawah)'
+                                  : item.area === 'Keuangan'
+                                    ? 'var(--accent-primary)'
+                                    : item.area === 'Tugas'
+                                      ? 'var(--accent-weather)'
+                                      : item.area === 'Fokus'
+                                        ? 'var(--accent-music)'
+                                        : 'var(--accent-sawah)';
+                              return (
+                                <div key={idx} className="bento-card p-2.5 flex flex-col gap-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <span
+                                      className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded"
+                                      style={{ backgroundColor: 'var(--bg-inset)', color: areaColor }}
+                                    >
+                                      {item.area}
+                                    </span>
+                                    {item.priority === 'high' && (
+                                      <span className="text-[9px] uppercase font-bold" style={{ color: 'var(--accent-danger)' }}>
+                                        Penting
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-xs font-semibold">{item.title}</p>
+                                  <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                                    {item.tip}
+                                  </p>
+                                </div>
+                              );
+                            })}
+                            {briefing.briefing.quote && (
+                              <div className="bento-card p-2.5 flex flex-col justify-between gap-1 border" style={{ borderColor: 'var(--border-strong)' }}>
+                                <span
+                                  className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded w-fit"
+                                  style={{ backgroundColor: 'var(--bg-inset)', color: 'var(--accent-primary)' }}
+                                >
+                                  Quote
+                                </span>
+                                <p className="text-xs italic leading-relaxed" style={{ color: 'var(--text-primary)' }}>
+                                  &ldquo;{briefing.briefing.quote}&rdquo;
+                                </p>
+                              </div>
                             )}
                           </div>
                         </div>
-                        <div className="pt-0.5">{renderAiAnswer(item.a)}</div>
-                        {item.webError && (
-                          <p className="text-[10px] pt-1" style={{ color: 'var(--accent-danger)' }}>
-                            ⚠️ Auto-cari web gagal: {item.webError}
-                          </p>
-                        )}
-                        {Array.isArray(item.sources) && item.sources.length > 0 && (
-                          <div className="flex flex-wrap items-center gap-1 pt-1.5 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-                            <span className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>📚 Sumber:</span>
-                            {item.sources.map((src, si) => (
+                      )}
+                    </div>
+                  )}
+
+                  {/* Ruang Diskusi Chronological Chat Room */}
+                  {(() => {
+                    const currentRoleMeta = AI_ROLES.find((r) => r.id === activeRole) || AI_ROLES[0];
+                    const rolePrompts = ROLE_QUICK_PROMPTS[activeRole] || ROLE_QUICK_PROMPTS.panel;
+                    return (
+                      <div className="bento-inset p-3.5 flex flex-col gap-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="text-xs font-semibold truncate" style={{ color: currentRoleMeta.accent }}>
+                              {currentRoleMeta.emoji} Ruang Diskusi · {currentRoleMeta.name}
+                            </span>
+                            {qaHistory.length > 0 && (
                               <span
-                                key={si}
-                                className="text-[9px] px-1.5 py-0.5 rounded"
-                                style={{ backgroundColor: 'var(--bg-inset)', color: 'var(--text-secondary)' }}
+                                className="text-[9px] font-semibold px-1.5 py-0.5 rounded shrink-0"
+                                style={{ backgroundColor: 'var(--bg-card)', color: 'var(--accent-sawah)' }}
+                                title="Konteks diskusi sebelumnya otomatis tersambung"
                               >
-                                {src}
+                                💬 Konteks aktif ({qaHistory.length})
                               </span>
+                            )}
+                          </div>
+                          {qaHistory.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={handleClearChat}
+                              className="text-[10px] px-2 py-0.5 rounded-md border cursor-pointer font-medium"
+                              style={{
+                                backgroundColor: 'var(--bg-card)',
+                                borderColor: 'var(--border-strong)',
+                                color: 'var(--text-secondary)',
+                              }}
+                              title="Reset riwayat diskusi peran ini & mulai topik baru"
+                            >
+                              🆕 Topik Baru
+                            </button>
+                          )}
+                        </div>
+
+                        {/* Chat Thread */}
+                        {qaHistory.length === 0 ? (
+                          <div className="bento-card p-3.5 flex flex-col gap-2">
+                            <p className="text-xs leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                              Lagi bingung ambil keputusan sawah atau keuangan? Ceritain aja santai ke{' '}
+                              <strong style={{ color: currentRoleMeta.accent }}>{currentRoleMeta.name}</strong> — AI langsung
+                              membaca data lengkap <strong>RAB, BEP, Dompet, Panen, Jurnal, Utang, Kasbon &amp; Cuaca</strong>.
+                            </p>
+                            <div className="flex flex-wrap gap-1.5 pt-1">
+                              {rolePrompts.map((qp) => (
+                                <button
+                                  key={qp}
+                                  type="button"
+                                  disabled={asking}
+                                  onClick={() => handleAsk(qp)}
+                                  className="text-[11px] text-left px-2.5 py-1.5 rounded-lg border transition hover:border-[var(--accent-primary)] cursor-pointer"
+                                  style={{ backgroundColor: 'var(--bg-inset)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                                >
+                                  {qp}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="flex flex-col gap-3 max-h-[38vh] overflow-y-auto slim-scroll pr-1">
+                            {qaHistory.map((item, idx) => {
+                              const itemRole = AI_ROLES.find((r) => r.id === item.role) || currentRoleMeta;
+                              return (
+                                <div key={item.id || idx} className="flex flex-col gap-1.5">
+                                  {/* User message bubble */}
+                                  <div className="flex justify-end">
+                                    <div
+                                      className="max-w-[88%] px-3 py-2 rounded-2xl rounded-tr-sm text-xs leading-relaxed border"
+                                      style={{
+                                        backgroundColor: 'var(--glow-primary)',
+                                        borderColor: 'var(--border-strong)',
+                                        color: 'var(--text-primary)',
+                                      }}
+                                    >
+                                      <p className="whitespace-pre-wrap">{item.q}</p>
+                                      {item.ts && (
+                                        <span className="block text-right text-[9px] mt-0.5 opacity-60 font-mono-num">
+                                          {item.ts}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {/* Expert AI response card */}
+                                  <div
+                                    className="bento-card p-3 flex flex-col gap-2 border"
+                                    style={{ borderColor: 'var(--border-subtle)' }}
+                                  >
+                                    <div className="flex flex-wrap items-center justify-between gap-1.5 pb-1.5 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                                      <span className="text-[11px] font-semibold inline-flex items-center gap-1" style={{ color: itemRole.accent }}>
+                                        <span>{item.roleEmoji || itemRole.emoji}</span>
+                                        <span>{item.roleName || itemRole.name}</span>
+                                      </span>
+                                      <div className="flex items-center gap-1 shrink-0">
+                                        {item.webStored && (
+                                          <span
+                                            className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
+                                            style={{ backgroundColor: 'var(--glow-primary)', color: 'var(--accent-primary)' }}
+                                            title="Dicari dari sumber web terpercaya & disimpan ke Materi AI"
+                                          >
+                                            🌐 Referensi Web
+                                          </span>
+                                        )}
+                                        {item.cached && (
+                                          <span
+                                            className="text-[9px] font-semibold px-1.5 py-0.5 rounded"
+                                            style={{ backgroundColor: 'var(--glow-sawah)', color: 'var(--accent-sawah)' }}
+                                            title="Dijawab instan dari cache tanpa memakai token AI"
+                                          >
+                                            ⚡ Cache
+                                          </span>
+                                        )}
+                                        {item.model && (
+                                          <span
+                                            className="text-[9px] font-mono-num px-1.5 py-0.5 rounded"
+                                            style={{ backgroundColor: 'var(--bg-inset)', color: 'var(--text-muted)' }}
+                                          >
+                                            {item.model}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </div>
+
+                                    <div>{renderAiAnswer(item.a)}</div>
+
+                                    {item.webError && (
+                                      <p className="text-[10px]" style={{ color: 'var(--accent-danger)' }}>
+                                        ⚠️ Auto-cari web gagal: {item.webError}
+                                      </p>
+                                    )}
+
+                                    {Array.isArray(item.sources) && item.sources.length > 0 && (
+                                      <div className="flex flex-wrap items-center gap-1 pt-1.5 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                                        <span className="text-[10px] font-semibold" style={{ color: 'var(--text-muted)' }}>📚 Referensi:</span>
+                                        {item.sources.map((src, si) => (
+                                          <span
+                                            key={si}
+                                            className="text-[9px] px-1.5 py-0.5 rounded"
+                                            style={{ backgroundColor: 'var(--bg-inset)', color: 'var(--text-secondary)' }}
+                                          >
+                                            {src}
+                                          </span>
+                                        ))}
+                                      </div>
+                                    )}
+
+                                    {/* 1-tap ask another role for second opinion on the latest message */}
+                                    {idx === qaHistory.length - 1 && (
+                                      <div className="flex flex-wrap items-center gap-1 pt-1">
+                                        <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>Minta sudut pandang lain:</span>
+                                        {AI_ROLES.filter((r) => r.id !== itemRole.id).map((other) => (
+                                          <button
+                                            key={other.id}
+                                            type="button"
+                                            disabled={asking}
+                                            onClick={() => handleAsk(item.q, { role: other.id })}
+                                            className="text-[10px] px-2 py-0.5 rounded-md border transition hover:border-[var(--accent-primary)] cursor-pointer disabled:opacity-50"
+                                            style={{ backgroundColor: 'var(--bg-inset)', borderColor: 'var(--border-subtle)', color: 'var(--text-secondary)' }}
+                                          >
+                                            {other.emoji} {other.short}
+                                          </button>
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                            {asking && (
+                              <div className="bento-card p-3 flex items-center gap-2 text-xs" style={{ color: currentRoleMeta.accent }}>
+                                <Loader2 className="w-4 h-4 animate-spin shrink-0" />
+                                <span>{currentRoleMeta.emoji} {currentRoleMeta.name} sedang menganalisa data lengkap database...</span>
+                              </div>
+                            )}
+                            <div ref={chatEndRef} />
+                          </div>
+                        )}
+
+                        {/* Quick prompt chips when chat already has messages */}
+                        {qaHistory.length > 0 && (
+                          <div className="flex flex-wrap gap-1">
+                            {rolePrompts.map((qp) => (
+                              <button
+                                key={qp}
+                                type="button"
+                                disabled={asking}
+                                onClick={() => handleAsk(qp)}
+                                className="text-[10px] px-2 py-0.5 rounded-md border transition hover:border-[var(--accent-primary)] cursor-pointer"
+                                style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+                              >
+                                {qp}
+                              </button>
                             ))}
                           </div>
                         )}
+
+                        {/* Multi-line Discussion Composer */}
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            handleAsk();
+                          }}
+                          className="flex items-end gap-2"
+                        >
+                          <textarea
+                            rows={2}
+                            placeholder={`Tanya atau curhat ke ${currentRoleMeta.name}... (Enter kirim, Shift+Enter baris baru)`}
+                            value={question}
+                            onChange={(e) => setQuestion(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' && !e.shiftKey) {
+                                e.preventDefault();
+                                handleAsk();
+                              }
+                            }}
+                            className="bento-card flex-1 min-w-0 px-3 py-2 text-xs outline-none resize-none leading-relaxed"
+                          />
+                          <div className="flex flex-col gap-1.5 shrink-0">
+                            <button
+                              type="submit"
+                              disabled={asking || !question.trim()}
+                              className="px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
+                              style={{ backgroundColor: 'var(--accent-primary)', color: '#1a1002' }}
+                            >
+                              {asking ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
+                              Kirim
+                            </button>
+                            <button
+                              type="button"
+                              disabled={asking || !question.trim()}
+                              onClick={() => handleAsk(question, { webSearch: 'force' })}
+                              title="Cari referensi web terpercaya (.go.id / .ac.id) lalu kombinasikan dengan data database"
+                              className="px-2.5 py-1 rounded-lg text-[10px] font-semibold inline-flex items-center justify-center gap-1 border cursor-pointer disabled:opacity-50"
+                              style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--accent-sawah)', color: 'var(--accent-sawah)' }}
+                            >
+                              <Globe className="w-3 h-3" />
+                              <span>+Web</span>
+                            </button>
+                          </div>
+                        </form>
+
+                        {askError && (
+                          <p className="text-[11px]" style={{ color: 'var(--accent-danger)' }}>
+                            {askError}
+                          </p>
+                        )}
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+                    );
+                  })()}
                 </>
               )}
             </div>

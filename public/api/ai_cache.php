@@ -407,8 +407,8 @@ if (!defined('AI_CACHE_LOADED')) {
      */
     function aiDetectIntent($question) {
         $q = mb_strtolower((string)$question, 'UTF-8');
-        $isSawah = (bool)preg_match('/\b(sawah|padi|petak|hst|pupuk|urea|npk|phonska|bwd|awd|irigasi|hama|wereng|kresek|blast|sundep|beluk|gulma|semprot|panen|gabah|gkp|hpp|bulog|bep|sewa|catu|maro|bau|bata|varietas|inpari|ciherang|autp|rdkk|erdkk|kasbon|musim|tanam|lelea|cuaca|hujan)\b/i', $q);
-        $isKeuangan = (bool)preg_match('/\b(uang|keuangan|saldo|dompet|pos|operasional|tabungan|darurat|pemasukan|pengeluaran|masuk|keluar|arus kas|cashflow|transfer|utang|piutang|cicilan|tagihan|nabung|boros|hemat|rupiah|transaksi|belanja|gaji|budget)\b/i', $q);
+        $isSawah = (bool)preg_match('/\b(sawah|padi|petak|blok|lahan|hst|pupuk|urea|npk|phonska|bwd|awd|irigasi|hama|wereng|kresek|blast|blas|sundep|beluk|gulma|semprot|panen|gabah|gkp|gkg|hpp|bulog|bep|rab|modal|sewa|catu|maro|mertelu|bau|bata|varietas|inpari|ciherang|autp|rdkk|erdkk|kasbon|musim|tanam|lelea|cuaca|hujan|stok|gudang|jurnal|combine|traktor)\b/i', $q);
+        $isKeuangan = (bool)preg_match('/\b(uang|keuangan|saldo|dompet|pos|operasional|tabungan|darurat|pemasukan|pengeluaran|masuk|keluar|arus kas|cashflow|transfer|utang|hutang|piutang|cicilan|tagihan|nabung|boros|hemat|rupiah|transaksi|belanja|gaji|budget|untung|rugi|laba|profit|roi|bep|rab|modal|audit|anomali|bocor|kebocoran|pembukuan|database)\b/i', $q);
         $isTugas = (bool)preg_match('/\b(tugas|todo|to-do|agenda|jadwal|kalender|memo|catatan|target|progress|prioritas|fokus|besok|minggu ini|hari ini)\b/i', $q);
 
         if (!$isSawah && !$isKeuangan && !$isTugas) {
@@ -486,7 +486,7 @@ if (!defined('AI_CACHE_LOADED')) {
     function aiNeedsWebSearch($question) {
         $q = mb_strtolower((string)$question, 'UTF-8');
         if (mb_strlen($q, 'UTF-8') < 12) return false;
-        return (bool)preg_match('/\b(hama|penyakit|wereng|sundep|beluk|blas|kresek|tungro|tikus|keong|walang|gulma|varietas|inpari|ciherang|mekongga|dosis|pupuk|urea|npk|phonska|pestisida|fungisida|insektisida|herbisida|bahan aktif|ambang|hpp|bulog|harga gabah|gkp|gkg|autp|asuransi|subsidi|rdkk|het|permentan|kementan|bpp|ppl|irigasi|awd|bwd|legowo|benih|tanam|panen|rendemen|ton\/ha|produktivitas|cuaca ekstrem|el nino|la nina|musim tanam)\b/i', $q);
+        return (bool)preg_match('/\b(hama|penyakit|wereng|sundep|beluk|blas|blast|kresek|tungro|tikus|keong|walang|gulma|varietas|inpari|ciherang|mekongga|dosis|pupuk|urea|npk|phonska|pestisida|fungisida|insektisida|herbisida|bahan aktif|ambang|hpp|bulog|harga gabah|harga beras|harga pupuk|gkp|gkg|autp|asuransi|subsidi|rdkk|erdkk|het|permentan|kementan|bpp|ppl|irigasi|awd|bwd|legowo|benih|tanam|panen|rendemen|ton\/ha|produktivitas|cuaca ekstrem|el nino|la nina|musim tanam|kur tani|kredit usaha|referensi|regulasi|aturan terbaru|standar nasional)\b/i', $q);
     }
 
     function aiAnswerLooksMissing($answer) {

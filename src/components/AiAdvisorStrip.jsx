@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import {
   calculateHST,
+  getPlotHst,
   getRicePhaseInfo,
   bataToBau,
   getPlotSeasonRent,
@@ -768,15 +769,49 @@ export default React.memo(function AiAdvisorStrip({
         modalOperasionalRp: opCost,
         sewaPerMusimRp: rentCost,
         totalModalRp: opCost + rentCost,
+        cuaca30HariTerakhir: (() => {
+          try {
+            const sawahLoc = weather?.locations?.[1] || weather?.locations?.[0];
+            if (!sawahLoc) return null;
+            const lat = Number(sawahLoc.lat);
+            const lon = Number(sawahLoc.lon);
+            if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+            const cacheKey = `deskboard_v1_weather_log_90d_${lat.toFixed(3)}_${lon.toFixed(3)}`;
+            const cached = JSON.parse(window.localStorage.getItem(cacheKey) || 'null');
+            const recent = Array.isArray(cached?.rows) ? cached.rows.slice(0, 30) : [];
+            if (!recent.length) return null;
+            let rainyDays = 0;
+            let heavyDays = 0;
+            let totalRainMm = 0;
+            let maxWind = 0;
+            recent.forEach((r) => {
+              const rain = Number(r.rainMm) || 0;
+              if (rain >= 1) rainyDays += 1;
+              if (rain >= 10) heavyDays += 1;
+              totalRainMm += rain;
+              if ((Number(r.windMax) || 0) > maxWind) maxWind = Number(r.windMax) || 0;
+            });
+            return {
+              lokasi: sawahLoc.name,
+              hariTercatat: recent.length,
+              hariHujan: rainyDays,
+              hariHujanLebat: heavyDays,
+              totalCurahHujanMm: Math.round(totalRainMm * 10) / 10,
+              anginMaksKmJ: Math.round(maxWind * 10) / 10,
+            };
+          } catch {
+            return null;
+          }
+        })(),
         petak: plots.map((p) => {
-          const hst = calculateHST(p.tanggalTanam);
+          const hst = getPlotHst(p);
           const phase = getRicePhaseInfo(hst, p.targetPanenHST);
           return {
             nama: p.name,
             status: p.ownership,
             luasBata: p.luasBata,
             varietas: p.varietas,
-            hst,
+            hst: hst < 0 ? 'Pra-Tanam' : hst,
             targetPanenHst: p.targetPanenHST,
             fase: phase.phase,
             pengingat: phase.reminder,

@@ -1596,28 +1596,46 @@ export default React.memo(function SawahWidget({
                   </div>
                 </div>
               ) : !activePlot ? (() => {
-                const maxTotalTon = Math.max(10, Math.round(metrics.totalBau * 10 * 10) / 10);
-                const minTotalTon = Math.max(0.5, Math.round(metrics.totalBau * 1.0 * 10) / 10);
-                const curTotalTon = Math.min(maxTotalTon, Math.max(minTotalTon, Math.round(metrics.estimatedTon * 10) / 10));
+                const maxTotalTon = Math.max(10, Math.ceil(metrics.totalBau * 10));
+                const minTotalTon = Math.max(0.5, Math.floor(metrics.totalBau * 1.0 * 2) / 2);
+                const exactTotalTon = Math.round(metrics.estimatedTon * 100) / 100;
+                const sliderTotalTon = Math.min(maxTotalTon, Math.max(minTotalTon, Math.round(exactTotalTon * 10) / 10));
                 return (
                   <div>
-                    <div className="flex flex-wrap items-center justify-between gap-1 text-xs mb-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-1.5">
                       <span style={{ color: 'var(--text-secondary)' }}>
                         Total Panen 100% Luasan ({formatNumber(metrics.totalBata)} bata · {formatNumber(metrics.totalBau, 2)} bau)
                       </span>
-                      <span className="font-mono-num text-sm font-bold" style={{ color: 'var(--accent-sawah)' }}>
-                        {formatNumber(curTotalTon, 1)} ton GKP{' '}
-                        <span className="text-[11px] font-normal opacity-75">
-                          ({formatNumber(metrics.estimatedKg, 0)} kg · ≈{formatNumber(simTonPerBau, 2)} t/bau)
+                      <div className="inline-flex items-center gap-1.5 font-mono-num">
+                        <input
+                          type="number"
+                          min="0.1"
+                          max={maxTotalTon}
+                          step="0.05"
+                          value={exactTotalTon}
+                          onChange={(e) => {
+                            const val = Number(e.target.value);
+                            if (Number.isFinite(val) && val >= 0) {
+                              const perBau = metrics.totalBau > 0 ? val / metrics.totalBau : 0;
+                              updateSimValues({ simTonPerBau: perBau });
+                            }
+                          }}
+                          className="bento-card w-20 px-2 py-0.5 text-right text-sm font-bold outline-none"
+                          style={{ color: 'var(--accent-sawah)' }}
+                          title="Ketik angka ton tepat (misal 10 atau 10.25)"
+                        />
+                        <span className="text-xs font-semibold" style={{ color: 'var(--accent-sawah)' }}>ton</span>
+                        <span className="text-[10px] opacity-75">
+                          ({formatNumber(metrics.estimatedKg, 0)} kg · {formatNumber(simTonPerBau, 2)} t/bau)
                         </span>
-                      </span>
+                      </div>
                     </div>
                     <input
                       type="range"
                       min={minTotalTon}
                       max={maxTotalTon}
                       step="0.1"
-                      value={curTotalTon}
+                      value={sliderTotalTon}
                       onChange={(e) => {
                         const targetTotalTon = Number(e.target.value);
                         const perBau = metrics.totalBau > 0 ? targetTotalTon / metrics.totalBau : 0;
@@ -1634,21 +1652,35 @@ export default React.memo(function SawahWidget({
                 );
               })() : (
                 <div>
-                  <div className="flex items-center justify-between text-xs mb-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-1.5">
                     <span style={{ color: 'var(--text-secondary)' }}>Estimasi Panen (Ton GKP / Bau)</span>
-                    <span className="font-mono-num text-sm font-bold">
-                      {formatNumber(simTonPerBau, 1)} ton/bau{' '}
-                      <span className="text-[11px] font-normal opacity-70">
-                        (Total {formatNumber(metrics.estimatedTon, 2)} ton / {formatNumber(metrics.estimatedKg)} kg)
+                    <div className="inline-flex items-center gap-1.5 font-mono-num">
+                      <input
+                        type="number"
+                        min="0.1"
+                        max="15"
+                        step="0.05"
+                        value={Math.round(simTonPerBau * 100) / 100}
+                        onChange={(e) => {
+                          const val = Number(e.target.value);
+                          if (Number.isFinite(val) && val >= 0) updateSimValues({ simTonPerBau: val });
+                        }}
+                        className="bento-card w-20 px-2 py-0.5 text-right text-sm font-bold outline-none"
+                        style={{ color: 'var(--accent-sawah)' }}
+                        title="Ketik angka ton/bau tepat"
+                      />
+                      <span className="text-xs font-semibold">t/bau</span>
+                      <span className="text-[10px] opacity-70">
+                        ({formatNumber(metrics.estimatedTon, 2)} t / {formatNumber(metrics.estimatedKg, 0)} kg)
                       </span>
-                    </span>
+                    </div>
                   </div>
                   <input
                     type="range"
                     min="1.0"
                     max="10.0"
                     step="0.1"
-                    value={simTonPerBau}
+                    value={Math.min(10, Math.max(1, simTonPerBau))}
                     onChange={(e) => updateSimValues({ simTonPerBau: Number(e.target.value) })}
                     className="desk-slider"
                   />
@@ -1661,11 +1693,29 @@ export default React.memo(function SawahWidget({
               )}
 
               <div>
-                <div className="flex items-center justify-between text-xs mb-1.5">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs mb-1.5">
                   <span style={{ color: 'var(--text-secondary)' }}>Harga GKP (Gabah Kering Panen)</span>
-                  <span className="font-mono-num text-sm font-bold" style={{ color: 'var(--accent-primary)' }}>
-                    {formatRupiah(metrics.effectiveHargaGKP)} / kg
-                  </span>
+                  <div className="inline-flex items-center gap-1 font-mono-num">
+                    <span className="text-xs opacity-70">Rp</span>
+                    <input
+                      type="number"
+                      min="1000"
+                      max="30000"
+                      step="50"
+                      value={Math.round(metrics.effectiveHargaGKP)}
+                      onChange={(e) => {
+                        const val = Number(e.target.value);
+                        if (Number.isFinite(val) && val >= 0) {
+                          if (!activePlot) setSimModeAll('global');
+                          updateSimValues({ simHargaGKP: val });
+                        }
+                      }}
+                      className="bento-card w-24 px-2 py-0.5 text-right text-sm font-bold outline-none"
+                      style={{ color: 'var(--accent-primary)' }}
+                      title="Ketik harga GKP per kg tepat"
+                    />
+                    <span className="text-xs opacity-70">/kg</span>
+                  </div>
                 </div>
                 <input
                   type="range"

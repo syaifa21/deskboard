@@ -29,6 +29,7 @@ export default React.memo(function FinanceWidget({
   setTransactions,
   debts = [],
   setDebts,
+  sawahPlots = [],
   financePots,
   onChangeFinancePots,
   recurringBills = [],
@@ -108,6 +109,7 @@ export default React.memo(function FinanceWidget({
   });
   const [newPotName, setNewPotName] = useState('');
   const [filterPot, setFilterPot] = useState('all');
+  const [historyMonth, setHistoryMonth] = useState('all');
 
   const handleRenamePot = (id, label) => {
     if (!onChangeFinancePots) return;
@@ -198,6 +200,7 @@ export default React.memo(function FinanceWidget({
   const [form, setForm] = useState({
     type: 'expense',
     pot: 'operasional',
+    plotId: '',
     amount: '',
     note: '',
     date: getOffsetIsoDate(0),
@@ -286,10 +289,31 @@ export default React.memo(function FinanceWidget({
     setTransferModalOpen(false);
   };
 
+  const availableHistoryMonths = useMemo(() => {
+    const set = new Set();
+    scopedTransactions.forEach((t) => {
+      const m = (t.date || '').slice(0, 7);
+      if (/^\d{4}-\d{2}$/.test(m)) set.add(m);
+    });
+    return Array.from(set).sort((a, b) => b.localeCompare(a));
+  }, [scopedTransactions]);
+
+  const formatMonthKey = (key) => {
+    const [y, m] = String(key || '').split('-');
+    if (!y || !m) return key;
+    const d = new Date(Number(y), Number(m) - 1, 1);
+    return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(d);
+  };
+
   const filteredHistory = useMemo(() => {
-    if (filterPot === 'all') return summary.allMonthly;
-    return summary.allMonthly.filter((t) => t.pot === filterPot);
-  }, [summary.allMonthly, filterPot]);
+    const byMonth =
+      historyMonth === 'all'
+        ? scopedTransactions
+        : scopedTransactions.filter((t) => (t.date || '').startsWith(historyMonth));
+    const sorted = [...byMonth].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    if (filterPot === 'all') return sorted;
+    return sorted.filter((t) => t.pot === filterPot);
+  }, [scopedTransactions, historyMonth, filterPot]);
 
   const monthLabel = useMemo(() => {
     return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(new Date());
@@ -325,10 +349,14 @@ export default React.memo(function FinanceWidget({
     const amt = Number(String(form.amount).replace(/[^\d]/g, ''));
     if (!amt) return;
 
+    const selectedPotObj = pots.find((p) => p.id === form.pot);
+    const isSawah = form.pot === 'sawah' || /sawah|tani|padi/i.test(`${form.pot} ${selectedPotObj?.label || ''}`);
+
     const item = {
       id: `fin-${Date.now()}`,
       type: form.type,
       pot: form.pot,
+      ...(isSawah && form.plotId ? { plotId: form.plotId } : {}),
       amount: amt,
       note: form.note.trim() || (form.type === 'income' ? 'Pemasukan' : 'Pengeluaran'),
       date: form.date || getOffsetIsoDate(0),
@@ -338,6 +366,7 @@ export default React.memo(function FinanceWidget({
     setForm({
       type: 'expense',
       pot: 'operasional',
+      plotId: '',
       amount: '',
       note: '',
       date: getOffsetIsoDate(0),
@@ -1097,9 +1126,11 @@ export default React.memo(function FinanceWidget({
           >
             <div className="flex items-center justify-between gap-2">
               <div>
-                <h3 className="font-display text-base font-semibold">Riwayat Transaksi · {monthLabel}</h3>
+                <h3 className="font-display text-base font-semibold">
+                  Riwayat Transaksi · {historyMonth === 'all' ? 'Semua Bulan' : formatMonthKey(historyMonth)}
+                </h3>
                 <p className="text-[11px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
-                  Saldo bersih {formatRupiah(summary.balance)}
+                  {filteredHistory.length} transaksi · Saldo bersih {formatRupiah(summary.balance)}
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -1132,8 +1163,22 @@ export default React.memo(function FinanceWidget({
               </div>
             </div>
 
-            {/* Filter by Pos */}
-            <div className="flex flex-wrap gap-1.5">
+            {/* Filter by Month & Pos */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              <select
+                value={historyMonth}
+                onChange={(e) => setHistoryMonth(e.target.value)}
+                className="bento-inset px-2.5 py-1 text-xs font-medium outline-none cursor-pointer"
+                style={{ color: 'var(--accent-primary)', borderColor: 'var(--border-strong)' }}
+                title="Pilih bulan transaksi"
+              >
+                <option value="all">Semua Bulan ({scopedTransactions.length})</option>
+                {availableHistoryMonths.map((mk) => (
+                  <option key={mk} value={mk}>
+                    {formatMonthKey(mk)}
+                  </option>
+                ))}
+              </select>
               <button
                 type="button"
                 onClick={() => setFilterPot('all')}
@@ -1191,7 +1236,11 @@ export default React.memo(function FinanceWidget({
                         <div className="min-w-0">
                           <p className="text-xs font-medium truncate">{tx.note}</p>
                           <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                            {potLabel} · {formatShortDate(tx.date)}
+                            {potLabel}
+                            {tx.plotId && sawahPlots.find((p) => p.id === tx.plotId)
+                              ? ` · ${sawahPlots.find((p) => p.id === tx.plotId).name}`
+                              : ''}
+                            {' · '}{formatShortDate(tx.date)}
                           </span>
                         </div>
                       </div>
@@ -1302,6 +1351,29 @@ export default React.memo(function FinanceWidget({
                 />
               </label>
             </div>
+
+            {(() => {
+              const curPot = pots.find((p) => p.id === form.pot);
+              const isSawah = form.pot === 'sawah' || /sawah|tani|padi/i.test(`${form.pot} ${curPot?.label || ''}`);
+              if (!isSawah || !sawahPlots.length) return null;
+              return (
+                <label className="text-xs flex flex-col gap-1">
+                  <span style={{ color: 'var(--text-secondary)' }}>Petak Sawah (opsional · untuk RAB vs Riil)</span>
+                  <select
+                    value={form.plotId}
+                    onChange={(e) => setForm((f) => ({ ...f, plotId: e.target.value }))}
+                    className="bento-inset px-2.5 py-2 text-xs outline-none"
+                  >
+                    <option value="">Umum / Gabungan Semua Petak</option>
+                    {sawahPlots.map((pl) => (
+                      <option key={pl.id} value={pl.id}>
+                        {pl.name} ({pl.ownership === 'sewa' ? 'Sewa' : 'Milik'})
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              );
+            })()}
 
             <label className="text-xs flex flex-col gap-1">
               <span style={{ color: 'var(--text-secondary)' }}>Nominal (Rp)</span>

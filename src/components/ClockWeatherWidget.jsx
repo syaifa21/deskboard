@@ -15,10 +15,12 @@ import {
   X,
   Thermometer,
   ChevronRight,
+  CalendarDays,
 } from 'lucide-react';
 import { formatIndonesianDate, getSprayWindowStatus } from '../utils/format';
 import { describeWmoCode } from '../hooks/useDualWeather';
 import { usePrayerTimes, getNextPrayer, formatCountdown } from '../hooks/usePrayerTimes';
+import WeatherLogModal from './WeatherLogModal';
 
 function WeatherIcon({ icon, isDay, isNightTheme, className = 'w-5 h-5' }) {
   const colorClass = isNightTheme
@@ -53,6 +55,7 @@ export default React.memo(function ClockWeatherWidget({
 }) {
   const [now, setNow] = useState(() => new Date());
   const [weatherModalOpen, setWeatherModalOpen] = useState(false);
+  const [weatherLogOpen, setWeatherLogOpen] = useState(false);
   const [prayerModalOpen, setPrayerModalOpen] = useState(false);
 
   const prayer = usePrayerTimes(settings.weatherLocations?.[0]);
@@ -265,9 +268,21 @@ export default React.memo(function ClockWeatherWidget({
             <span className="font-semibold truncate" style={{ color }}>
               {spray.status === 'safe' ? '✅' : spray.status === 'avoid' ? '⛔' : '⏳'} {spray.label}
             </span>
-            <span className="shrink-0 font-mono-num" style={{ color: 'var(--text-muted)' }}>
-              {sawahLoc?.name || 'Sawah'}
-            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="font-mono-num" style={{ color: 'var(--text-muted)' }}>
+                {sawahLoc?.name || 'Sawah'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setWeatherLogOpen(true)}
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-medium cursor-pointer hover:border-[var(--accent-weather)] transition"
+                style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-card)', color: 'var(--accent-weather)' }}
+                title="Lihat log cuaca 3 bulan terakhir (90 hari)"
+              >
+                <CalendarDays className="w-2.5 h-2.5" />
+                Log 3 Bln
+              </button>
+            </div>
           </div>
         );
       })()}
@@ -344,6 +359,19 @@ export default React.memo(function ClockWeatherWidget({
                 </p>
               </div>
               <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWeatherModalOpen(false);
+                    setWeatherLogOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs border cursor-pointer"
+                  style={{ borderColor: 'var(--accent-weather)', backgroundColor: 'var(--bg-inset)', color: 'var(--accent-weather)' }}
+                  title="Buka log riwayat cuaca 90 hari terakhir"
+                >
+                  <CalendarDays className="w-3.5 h-3.5" />
+                  Log 3 Bln
+                </button>
                 {onOpenSettings && (
                   <button
                     type="button"
@@ -494,6 +522,12 @@ export default React.memo(function ClockWeatherWidget({
           </div>
         </div>
       )}
+      <WeatherLogModal
+        open={weatherLogOpen}
+        onClose={() => setWeatherLogOpen(false)}
+        locations={weather.locations}
+        isNightTheme={isNightTheme}
+      />
     </section>
   );
 });

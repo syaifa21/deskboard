@@ -339,6 +339,8 @@ export default function App() {
             onUpdateSettings={updateSettings}
             onNotifyUndo={triggerUndo}
             transactions={transactions}
+            onAddRealExpense={(tx) => setTransactions((prev) => [tx, ...prev])}
+            onRemoveRealExpense={(txId) => setTransactions((prev) => prev.filter((t) => t.id !== txId))}
             financePots={settings.financePots}
             isNightTheme={isNightTheme}
             compact={viewport.compact}
@@ -352,6 +354,7 @@ export default function App() {
             setTransactions={setTransactions}
             debts={debts}
             setDebts={setDebts}
+            sawahPlots={sawahData.plots || []}
             financePots={settings.financePots}
             onChangeFinancePots={(financePots) => updateSettings({ financePots })}
             recurringBills={settings.recurringBills}

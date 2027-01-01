@@ -1184,8 +1184,8 @@ export default React.memo(function AiAdvisorStrip({
               </div>
             </div>
 
-            {/* Tab Switcher: Diskusi AI | Dokter Padi | Materi AI */}
-            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl border" style={{ backgroundColor: 'var(--bg-inset)', borderColor: 'var(--border-subtle)' }}>
+            {/* Tab Switcher: Diskusi AI | Brief Harian | Dokter Padi | Materi AI */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 rounded-xl border" style={{ backgroundColor: 'var(--bg-inset)', borderColor: 'var(--border-subtle)' }}>
               <button
                 type="button"
                 onClick={() => setModalTab('advisor')}
@@ -1197,7 +1197,20 @@ export default React.memo(function AiAdvisorStrip({
                 }
               >
                 <MessageSquare className="w-3.5 h-3.5 shrink-0" />
-                <span className="truncate">Diskusi Tim Ahli</span>
+                <span className="truncate">Diskusi AI</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalTab('brief')}
+                className="inline-flex items-center justify-center gap-1.5 px-2 py-1.5 rounded-lg text-xs font-medium transition cursor-pointer"
+                style={
+                  modalTab === 'brief'
+                    ? { backgroundColor: 'var(--bg-card)', color: 'var(--accent-primary)', border: '1px solid var(--border-strong)' }
+                    : { color: 'var(--text-secondary)' }
+                }
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Brief Harian</span>
               </button>
               <button
                 type="button"
@@ -1290,7 +1303,94 @@ export default React.memo(function AiAdvisorStrip({
             </div>
 
             <div className="flex-1 overflow-y-auto slim-scroll pr-1 flex flex-col gap-4">
-              {modalTab === 'doctor' ? (
+              {modalTab === 'brief' ? (
+                <div className="flex flex-col gap-3">
+                  <div className="bento-inset p-3.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span
+                        className="text-[10px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded inline-block"
+                        style={{ backgroundColor: 'var(--glow-primary)', color: 'var(--accent-primary)' }}
+                      >
+                        Briefing Harian Terpisah
+                      </span>
+                      <p className="text-xs font-semibold mt-1" style={{ color: 'var(--text-primary)' }}>
+                        {briefing?.briefing?.headline || 'Ringkasan harian sawah, keuangan, tugas & fokus.'}
+                      </p>
+                      {briefing?.generatedAt && (
+                        <p className="text-[10px] font-mono-num mt-0.5" style={{ color: 'var(--text-muted)' }}>
+                          Tanggal: {briefing.date || getOffsetIsoDate(0)}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => fetchBriefing(true)}
+                      disabled={loading}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border cursor-pointer disabled:opacity-50 shrink-0"
+                      style={{ borderColor: 'var(--accent-primary)', backgroundColor: 'var(--bg-card)', color: 'var(--accent-primary)' }}
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+                      {loading ? 'Membuat...' : 'Perbarui Brief'}
+                    </button>
+                  </div>
+
+                  {briefing?.briefing ? (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {(briefing.briefing.items || []).map((item, idx) => {
+                        const areaColor = isNightTheme
+                          ? 'var(--accent-primary)'
+                          : item.area === 'Sawah'
+                            ? 'var(--accent-sawah)'
+                            : item.area === 'Keuangan'
+                              ? 'var(--accent-primary)'
+                              : item.area === 'Tugas'
+                                ? 'var(--accent-weather)'
+                                : item.area === 'Fokus'
+                                  ? 'var(--accent-music)'
+                                  : 'var(--accent-sawah)';
+                        return (
+                          <div key={idx} className="bento-inset p-3 flex flex-col gap-1.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span
+                                className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded"
+                                style={{ backgroundColor: 'var(--bg-card)', color: areaColor }}
+                              >
+                                {item.area}
+                              </span>
+                              {item.priority === 'high' && (
+                                <span className="text-[9px] uppercase font-bold" style={{ color: 'var(--accent-danger)' }}>
+                                  Penting
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs font-semibold">{item.title}</p>
+                            <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+                              {item.tip}
+                            </p>
+                          </div>
+                        );
+                      })}
+                      {briefing.briefing.quote && (
+                        <div className="bento-inset p-3 flex flex-col justify-between gap-1.5 border sm:col-span-2" style={{ borderColor: 'var(--border-strong)' }}>
+                          <span
+                            className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded w-fit"
+                            style={{ backgroundColor: 'var(--bg-card)', color: 'var(--accent-primary)' }}
+                          >
+                            Quote Hari Ini
+                          </span>
+                          <p className="text-xs italic leading-relaxed" style={{ color: 'var(--text-primary)' }}>
+                            &ldquo;{briefing.briefing.quote}&rdquo;
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="bento-inset p-6 text-center text-xs" style={{ color: 'var(--text-muted)' }}>
+                      {loading ? 'Sedang menyusun brief harian...' : 'Belum ada brief harian hari ini. Klik "Perbarui Brief".'}
+                    </div>
+                  )}
+                </div>
+              ) : modalTab === 'doctor' ? (
                 <div className="flex flex-col gap-3">
                   <form onSubmit={handleDiagnosePhoto} className="bento-inset p-3.5 flex flex-col gap-2.5">
                     <div>
@@ -1751,86 +1851,7 @@ export default React.memo(function AiAdvisorStrip({
                     })}
                   </div>
 
-                  {/* Collapsible Daily Briefing Banner */}
-                  {briefing?.briefing && (
-                    <div className="bento-inset rounded-xl border overflow-hidden" style={{ borderColor: 'var(--border-subtle)' }}>
-                      <button
-                        type="button"
-                        onClick={() => setBriefingExpanded((v) => !v)}
-                        className="w-full px-3 py-2 flex items-center justify-between gap-2 text-left cursor-pointer"
-                      >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className="text-[9px] uppercase tracking-wider font-bold px-1.5 py-0.5 rounded shrink-0"
-                            style={{ backgroundColor: 'var(--glow-primary)', color: 'var(--accent-primary)' }}
-                          >
-                            Briefing Hari Ini
-                          </span>
-                          <span className="text-xs font-medium truncate" style={{ color: 'var(--text-primary)' }}>
-                            {briefing.briefing.headline || 'Lihat ringkasan harian sawah, keuangan & tugas'}
-                          </span>
-                        </div>
-                        <span className="inline-flex items-center gap-1 text-[10px] shrink-0" style={{ color: 'var(--text-muted)' }}>
-                          {briefingExpanded ? 'Tutup' : 'Buka'}
-                          {briefingExpanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                        </span>
-                      </button>
-
-                      {briefingExpanded && (
-                        <div className="px-3 pb-3 pt-1 flex flex-col gap-2 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                            {(briefing.briefing.items || []).map((item, idx) => {
-                              const areaColor = isNightTheme
-                                ? 'var(--accent-primary)'
-                                : item.area === 'Sawah'
-                                  ? 'var(--accent-sawah)'
-                                  : item.area === 'Keuangan'
-                                    ? 'var(--accent-primary)'
-                                    : item.area === 'Tugas'
-                                      ? 'var(--accent-weather)'
-                                      : item.area === 'Fokus'
-                                        ? 'var(--accent-music)'
-                                        : 'var(--accent-sawah)';
-                              return (
-                                <div key={idx} className="bento-card p-2.5 flex flex-col gap-1">
-                                  <div className="flex items-center justify-between gap-2">
-                                    <span
-                                      className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded"
-                                      style={{ backgroundColor: 'var(--bg-inset)', color: areaColor }}
-                                    >
-                                      {item.area}
-                                    </span>
-                                    {item.priority === 'high' && (
-                                      <span className="text-[9px] uppercase font-bold" style={{ color: 'var(--accent-danger)' }}>
-                                        Penting
-                                      </span>
-                                    )}
-                                  </div>
-                                  <p className="text-xs font-semibold">{item.title}</p>
-                                  <p className="text-[11px] leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-                                    {item.tip}
-                                  </p>
-                                </div>
-                              );
-                            })}
-                            {briefing.briefing.quote && (
-                              <div className="bento-card p-2.5 flex flex-col justify-between gap-1 border" style={{ borderColor: 'var(--border-strong)' }}>
-                                <span
-                                  className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded w-fit"
-                                  style={{ backgroundColor: 'var(--bg-inset)', color: 'var(--accent-primary)' }}
-                                >
-                                  Quote
-                                </span>
-                                <p className="text-xs italic leading-relaxed" style={{ color: 'var(--text-primary)' }}>
-                                  &ldquo;{briefing.briefing.quote}&rdquo;
-                                </p>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
+                  {/* Brief Harian dipindahkan ke tab khusus "Brief Harian" agar diskusi tetap bersih */}
 
                   {/* Ruang Diskusi Chronological Chat Room */}
                   {(() => {

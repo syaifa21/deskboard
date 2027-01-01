@@ -24,6 +24,8 @@ import {
   Calculator,
   Download,
   ChevronDown,
+  Copy,
+  CheckCheck,
 } from 'lucide-react';
 import { SAWAH_CATEGORIES, FINANCE_POTS } from '../data/defaultData';
 import HarvestModal from './HarvestModal';
@@ -52,6 +54,22 @@ import {
 
 const RICE_STAGES = ['Vegetatif', 'Anakan', 'Primordia', 'Bunting', 'Masak', 'Panen'];
 
+const RAB_BENCHMARKS_INDRAMAYU = [
+  { id: 'bibit', label: 'Bibit', note: 'RAB Standar Bibit Unggul', perBau: 300000 },
+  { id: 'pupuk', label: 'Pupuk (Subsidi)', note: 'RAB Standar Urea + Phonska', perBau: 728000 },
+  { id: 'obat', label: 'Obat / Pestisida', note: 'RAB Standar Pengendalian OPT', perBau: 1500000 },
+  { id: 'traktor', label: 'Traktor / Olah', note: 'RAB Standar Olah Tanah', perBau: 1100000 },
+  { id: 'upah', label: 'Upah / Tandur / Matun', note: 'RAB Standar Tenaga Kerja', perBau: 3650000 },
+  { id: 'irigasi', label: 'Irigasi / Pompa', note: 'RAB Standar Air & Pompa', perBau: 600000 },
+  { id: 'panen', label: 'Panen / Combine', note: 'RAB Standar Combine Harvester', perBau: 2800000 },
+];
+
+const BEP_SCENARIOS = [
+  { id: 'pesimis', label: 'Pesimis', tonPerBau: 4.5, hargaGKP: 6500, color: 'var(--accent-danger)' },
+  { id: 'normal', label: 'Normal', tonPerBau: 5.5, hargaGKP: 6800, color: 'var(--accent-primary)' },
+  { id: 'optimis', label: 'Optimis', tonPerBau: 6.5, hargaGKP: 7200, color: 'var(--accent-sawah)' },
+];
+
 function formatPlotLabel(name) {
   const cleaned = String(name || '')
     .replace(/\s*\((sewa|milik)\)\s*/gi, ' ')
@@ -71,6 +89,8 @@ export default React.memo(function SawahWidget({
   onUpdateSettings,
   onNotifyUndo,
   transactions = [],
+  onAddRealExpense,
+  onRemoveRealExpense,
   financePots,
   isNightTheme,
   compact = false,
@@ -89,6 +109,7 @@ export default React.memo(function SawahWidget({
   const activeSeason = seasons.find((s) => s.id === activeSeasonId) || seasons[0];
 
   const [selectedPlotId, setSelectedPlotId] = useState('all');
+  const [simModeAll, setSimModeAll] = useState('global'); // 'global' | 'perPlot'
   const [globalSimTonPerBau, setGlobalSimTonPerBau] = useState(5.5);
   const [globalSimHargaGKP, setGlobalSimHargaGKP] = useState(6600);
 
@@ -113,6 +134,7 @@ export default React.memo(function SawahWidget({
   const [shareBasis, setShareBasis] = useState('net'); // 'net' | 'gross'
   const [mySharePct, setMySharePct] = useState(600 / 7);
   const [targetCapitalInput, setTargetCapitalInput] = useState('');
+  const [waCopied, setWaCopied] = useState(false);
   const [editingPlot, setEditingPlot] = useState(null);
 
   const [expForm, setExpForm] = useState({
@@ -192,14 +214,29 @@ export default React.memo(function SawahWidget({
     const costPerBata = totalBata > 0 ? totalCost / totalBata : 0;
     const costPerBau = totalBau > 0 ? totalCost / totalBau : 0;
 
-    const estimatedTon = totalBau * simTonPerBau;
-    const estimatedKg = estimatedTon * 1000;
-    const grossRevenue = estimatedKg * simHargaGKP;
+    let estimatedTon = totalBau * simTonPerBau;
+    let estimatedKg = estimatedTon * 1000;
+    let grossRevenue = estimatedKg * simHargaGKP;
+    if (!activePlot && simModeAll === 'perPlot') {
+      estimatedKg = visiblePlots.reduce((s, p) => {
+        const pBau = bataToBau(Number(p.luasBata) || 0, bataPerBau);
+        const pTon = p.simTonPerBau ?? globalSimTonPerBau;
+        return s + pBau * pTon * 1000;
+      }, 0);
+      estimatedTon = estimatedKg / 1000;
+      grossRevenue = visiblePlots.reduce((s, p) => {
+        const pBau = bataToBau(Number(p.luasBata) || 0, bataPerBau);
+        const pTon = p.simTonPerBau ?? globalSimTonPerBau;
+        const pHarga = p.simHargaGKP ?? globalSimHargaGKP;
+        return s + pBau * pTon * 1000 * pHarga;
+      }, 0);
+    }
+    const effectiveHargaGKP = estimatedKg > 0 ? grossRevenue / estimatedKg : simHargaGKP;
     const netProfit = grossRevenue - totalCost;
     const roiPercent = totalCost > 0 ? (netProfit / totalCost) * 100 : 0;
 
     const bepHargaGKP = estimatedKg > 0 ? totalCost / estimatedKg : 0;
-    const bepKg = simHargaGKP > 0 ? totalCost / simHargaGKP : 0;
+    const bepKg = effectiveHargaGKP > 0 ? totalCost / effectiveHargaGKP : 0;
     const bepTonPerBau = totalBau > 0 ? bepKg / 1000 / totalBau : 0;
 
     const byCategory = {};
@@ -214,18 +251,31 @@ export default React.memo(function SawahWidget({
     }
 
     const computeGroup = (ownershipType) => {
-      const grpPlots = plots.filter((p) => p.ownership === ownershipType);
+      const grpPlots = visiblePlots.filter((p) => p.ownership === ownershipType);
       const grpIds = new Set(grpPlots.map((p) => p.id));
       const grpBata = grpPlots.reduce((s, p) => s + (Number(p.luasBata) || 0), 0);
       const grpBau = bataToBau(grpBata, bataPerBau);
-      const grpOpCost = seasonExpenses
+      const grpOpCost = visibleExpenses
         .filter((e) => grpIds.has(e.plotId))
         .reduce((s, e) => s + (Number(e.amount) || 0), 0);
       const grpRent = grpPlots.reduce((s, p) => s + getPlotSeasonRent(p), 0);
       const grpTotalCost = grpOpCost + grpRent;
-      const grpRevenue = grpBau * simTonPerBau * 1000 * simHargaGKP;
+      const grpRevenue =
+        !activePlot && simModeAll === 'perPlot'
+          ? grpPlots.reduce((s, p) => {
+              const pBau = bataToBau(Number(p.luasBata) || 0, bataPerBau);
+              return s + pBau * (p.simTonPerBau ?? globalSimTonPerBau) * 1000 * (p.simHargaGKP ?? globalSimHargaGKP);
+            }, 0)
+          : grpBau * simTonPerBau * 1000 * simHargaGKP;
+      const grpEstKg =
+        !activePlot && simModeAll === 'perPlot'
+          ? grpPlots.reduce((s, p) => {
+              const pBau = bataToBau(Number(p.luasBata) || 0, bataPerBau);
+              return s + pBau * (p.simTonPerBau ?? globalSimTonPerBau) * 1000;
+            }, 0)
+          : grpBau * simTonPerBau * 1000;
       const grpProfit = grpRevenue - grpTotalCost;
-      const grpBepHarga = grpBau * simTonPerBau * 1000 > 0 ? grpTotalCost / (grpBau * simTonPerBau * 1000) : 0;
+      const grpBepHarga = grpEstKg > 0 ? grpTotalCost / grpEstKg : 0;
       return {
         count: grpPlots.length,
         bata: grpBata,
@@ -251,6 +301,7 @@ export default React.memo(function SawahWidget({
       estimatedTon,
       estimatedKg,
       grossRevenue,
+      effectiveHargaGKP,
       netProfit,
       roiPercent,
       bepHargaGKP,
@@ -260,7 +311,7 @@ export default React.memo(function SawahWidget({
       milikGroup: computeGroup('milik'),
       sewaGroup: computeGroup('sewa'),
     };
-  }, [visiblePlots, visibleExpenses, plots, seasonExpenses, bataPerBau, m2PerBata, simTonPerBau, simHargaGKP]);
+  }, [visiblePlots, visibleExpenses, activePlot, simModeAll, globalSimTonPerBau, globalSimHargaGKP, bataPerBau, m2PerBata, simTonPerBau, simHargaGKP]);
 
   // Pengeluaran RIIL = transaksi expense di dompet Sawah (Keuangan), terpisah dari RAB
   const sawahPotIds = useMemo(() => {
@@ -276,15 +327,27 @@ export default React.memo(function SawahWidget({
     const start = activeSeason?.startDate || '';
     let total = 0;
     let count = 0;
+    let plotTotal = 0;
+    let plotCount = 0;
+    let unassignedTotal = 0;
+    let unassignedCount = 0;
     (transactions || []).forEach((t) => {
       if (t.type !== 'expense') return;
       if (!sawahPotIds.has(t.pot)) return;
       if (start && (t.date || '') < start) return;
-      total += Number(t.amount) || 0;
+      const amt = Number(t.amount) || 0;
+      total += amt;
       count += 1;
+      if (activePlot && t.plotId === activePlot.id) {
+        plotTotal += amt;
+        plotCount += 1;
+      } else if (!t.plotId) {
+        unassignedTotal += amt;
+        unassignedCount += 1;
+      }
     });
-    return { total, count };
-  }, [transactions, sawahPotIds, activeSeason]);
+    return { total, count, plotTotal, plotCount, unassignedTotal, unassignedCount };
+  }, [transactions, sawahPotIds, activeSeason, activePlot]);
 
   // RAB seluruh blok (operasional + sewa musim) untuk dibandingkan dengan pengeluaran riil
   const rabAllBlocks = useMemo(() => {
@@ -300,20 +363,28 @@ export default React.memo(function SawahWidget({
     const totalKgAll = metrics.estimatedKg;
     return plots.map((p) => {
       const bata = Number(p.luasBata) || 0;
+      const bau = bataToBau(bata, bataPerBau);
       const share = bata / totalBataAll;
-      const kg = totalKgAll * share;
+      const kg =
+        !activePlot && simModeAll === 'perPlot'
+          ? bau * (p.simTonPerBau ?? globalSimTonPerBau) * 1000
+          : totalKgAll * share;
+      const plotHarga =
+        !activePlot && simModeAll === 'perPlot'
+          ? p.simHargaGKP ?? globalSimHargaGKP
+          : simHargaGKP;
       const opCost = seasonExpenses
         .filter((e) => e.plotId === p.id)
         .reduce((s, e) => s + (Number(e.amount) || 0), 0);
       const rent = getPlotSeasonRent(p);
       const cost = opCost + rent;
-      const revenue = kg * simHargaGKP;
+      const revenue = kg * plotHarga;
       return {
         id: p.id,
         name: p.name,
         ownership: p.ownership,
         bata,
-        bau: bataToBau(bata, bataPerBau),
+        bau,
         share,
         kg,
         ton: kg / 1000,
@@ -325,7 +396,7 @@ export default React.memo(function SawahWidget({
         bepHarga: kg > 0 ? cost / kg : 0,
       };
     });
-  }, [plots, seasonExpenses, metrics.estimatedKg, simHargaGKP, bataPerBau]);
+  }, [plots, seasonExpenses, metrics.estimatedKg, activePlot, simModeAll, globalSimTonPerBau, globalSimHargaGKP, simHargaGKP, bataPerBau]);
 
   const openAddExpense = (expToEdit = null) => {
     if (expToEdit) {
@@ -399,6 +470,111 @@ export default React.memo(function SawahWidget({
 
     setEditingExpense(null);
     setExpenseModalOpen(false);
+  };
+
+  const handleAutoFillRab = () => {
+    const targetPlot = activePlot || plots[0];
+    if (!targetPlot) return;
+    const bau = bataToBau(Number(targetPlot.luasBata) || 0, bataPerBau);
+    if (bau <= 0) return;
+    const existingCats = new Set(
+      seasonExpenses
+        .filter((e) => e.plotId === targetPlot.id)
+        .map((e) => e.category)
+    );
+    const today = getOffsetIsoDate(0);
+    const newItems = RAB_BENCHMARKS_INDRAMAYU
+      .filter((b) => !existingCats.has(b.id))
+      .map((b, idx) => ({
+        id: `exp-rab-${Date.now()}-${idx}`,
+        seasonId: activeSeasonId,
+        plotId: targetPlot.id,
+        category: b.id,
+        note: `${b.note} (${formatNumber(bau, 2)} bau)`,
+        amount: Math.round((b.perBau * bau) / 1000) * 1000,
+        date: today,
+      }));
+    if (newItems.length === 0) return;
+    setSawahData((prev) => ({
+      ...prev,
+      expenses: [...newItems, ...(prev.expenses || [])],
+    }));
+    if (onNotifyUndo) {
+      const addedIds = new Set(newItems.map((i) => i.id));
+      onNotifyUndo(`${newItems.length} pos RAB standar ditambahkan ke ${formatPlotLabel(targetPlot.name)}`, () => {
+        setSawahData((prev) => ({
+          ...prev,
+          expenses: (prev.expenses || []).filter((e) => !addedIds.has(e.id)),
+        }));
+      });
+    }
+  };
+
+  const handlePayRabItem = (item) => {
+    if (!onAddRealExpense || !item) return;
+    const plot = plotLookup[item.plotId];
+    const txId = `fin-rab-${Date.now()}`;
+    const tx = {
+      id: txId,
+      type: 'expense',
+      pot: Array.from(sawahPotIds)[0] || 'sawah',
+      plotId: item.plotId,
+      rabId: item.id,
+      amount: Number(item.amount) || 0,
+      note: `[RAB] ${item.note || item.category}${plot ? ` (${formatPlotLabel(plot.name)})` : ''}`,
+      date: getOffsetIsoDate(0),
+    };
+    onAddRealExpense(tx);
+    if (onNotifyUndo) {
+      onNotifyUndo(`Dicatat ke Dompet Sawah: ${formatRupiah(item.amount)}`, () => {
+        if (onRemoveRealExpense) onRemoveRealExpense(txId);
+      });
+    }
+  };
+
+  const handleCopyWaSummary = async () => {
+    const title = activePlot ? formatPlotLabel(activePlot.name) : `Semua Lahan (${plots.length} petak)`;
+    const pctMe = Math.max(0, Math.min(100, Number(mySharePct) || 0));
+    const pctPartner = Math.max(0, 100 - pctMe);
+    const lines = [
+      `*SIMULASI RAB & BEP — ${activeSeason.name}*`,
+      `Target: ${title}`,
+      `Luas: ${formatNumber(metrics.totalBata)} bata (${formatNumber(metrics.totalBau, 2)} bau)`,
+      ``,
+      `• RAB Operasional: ${formatRupiah(metrics.operationalCost)}`,
+      `• Sewa / Musim: ${formatRupiah(metrics.rentCost)}`,
+      `• *Total RAB: ${formatRupiah(metrics.totalCost)}*`,
+      `• Pengeluaran Riil: ${formatRupiah(activePlot ? realSawah.plotTotal : realSawah.total)}`,
+      ``,
+      `• Estimasi Panen: ${formatNumber(metrics.estimatedTon, 2)} ton GKP (${formatNumber(metrics.estimatedKg, 0)} kg)`,
+      `• Harga GKP: ${formatRupiah(metrics.effectiveHargaGKP)}/kg`,
+      `• Omzet Kotor: ${formatRupiah(metrics.grossRevenue)}`,
+      `• BEP Harga: ${formatRupiah(metrics.bepHargaGKP)}/kg | BEP Ton: ${formatNumber(metrics.bepTonPerBau, 2)} t/bau`,
+      `• *Proyeksi Profit: ${formatRupiah(metrics.netProfit)}* (ROI ${metrics.roiPercent >= 0 ? '+' : ''}${formatNumber(metrics.roiPercent, 0)}%)`,
+    ];
+    if (!activePlot && blockBreakdown.length > 1) {
+      lines.push('', `*Pembagian per Blok (Saya ${formatNumber(pctMe, 1)}% / Partner ${formatNumber(pctPartner, 1)}%):*`);
+      blockBreakdown.forEach((b) => {
+        const mineKg = b.kg * (pctMe / 100);
+        const partnerKg = b.kg - mineKg;
+        lines.push(
+          `- ${formatPlotLabel(b.name)} (${formatNumber(b.share * 100, 1)}%): ${formatNumber(b.ton, 2)} t | Saya ${formatNumber(mineKg, 0)} kg · Partner ${formatNumber(partnerKg, 0)} kg | Profit ${formatRupiah(b.profit)}`
+        );
+      });
+    }
+    const text = lines.join('\n');
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setWaCopied(true);
+    setTimeout(() => setWaCopied(false), 2200);
   };
 
   const handleDeleteExpense = (id) => {
@@ -998,17 +1174,28 @@ export default React.memo(function SawahWidget({
       {/* Compact Action Footer Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
         <div className="flex items-center gap-3 text-[11px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
-          {metrics.milikGroup.count > 0 && (
+          {activePlot ? (
             <span>
-              <strong style={{ color: 'var(--accent-sawah)' }}>Milik:</strong>{' '}
-              <span className="privacy-val">{formatRupiah(metrics.milikGroup.profit, true)}</span>
+              <strong style={{ color: activePlot.ownership === 'sewa' ? 'var(--accent-rent)' : 'var(--accent-sawah)' }}>
+                {formatPlotLabel(activePlot.name)} ({activePlot.ownership === 'sewa' ? 'Sewa' : 'Milik'}):
+              </strong>{' '}
+              <span className="privacy-val">{formatRupiah(metrics.netProfit, true)}</span>
             </span>
-          )}
-          {metrics.sewaGroup.count > 0 && (
-            <span>
-              <strong style={{ color: 'var(--accent-rent)' }}>Sewa:</strong>{' '}
-              <span className="privacy-val">{formatRupiah(metrics.sewaGroup.profit, true)}</span>
-            </span>
+          ) : (
+            <>
+              {metrics.milikGroup.count > 0 && (
+                <span>
+                  <strong style={{ color: 'var(--accent-sawah)' }}>Milik:</strong>{' '}
+                  <span className="privacy-val">{formatRupiah(metrics.milikGroup.profit, true)}</span>
+                </span>
+              )}
+              {metrics.sewaGroup.count > 0 && (
+                <span>
+                  <strong style={{ color: 'var(--accent-rent)' }}>Sewa:</strong>{' '}
+                  <span className="privacy-val">{formatRupiah(metrics.sewaGroup.profit, true)}</span>
+                </span>
+              )}
+            </>
           )}
         </div>
 
@@ -1205,27 +1392,192 @@ export default React.memo(function SawahWidget({
             className="bento-card w-full max-w-xl p-5 flex flex-col gap-4 max-h-[90vh] overflow-y-auto slim-scroll"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-display text-base font-semibold">
-                  Simulasi Profit &amp; BEP · {activePlot ? activePlot.name : 'Semua Lahan'}
-                </h3>
-                <p className="text-[11px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
-                  Luas aktif: {formatNumber(metrics.totalBata)} bata ({formatNumber(metrics.totalBau, 2)} bau · {formatNumber(metrics.totalM2)} m²)
-                </p>
+            <div className="flex flex-col gap-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-display text-base font-semibold">
+                    Simulasi Profit &amp; BEP · {activePlot ? formatPlotLabel(activePlot.name) : 'Semua Lahan'}
+                  </h3>
+                  <p className="text-[11px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
+                    {activePlot
+                      ? `Hanya menghitung 1 petak (${activePlot.ownership === 'sewa' ? 'Sewa' : 'Milik'}) · ${formatNumber(metrics.totalBata)} bata (${formatNumber(metrics.totalBau, 2)} bau)`
+                      : `Gabungan ${plots.length} petak · ${formatNumber(metrics.totalBata)} bata (${formatNumber(metrics.totalBau, 2)} bau · ${formatNumber(metrics.totalM2)} m²)`}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleCopyWaSummary}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border cursor-pointer transition"
+                    style={{
+                      borderColor: waCopied ? 'var(--accent-sawah)' : 'var(--border-strong)',
+                      backgroundColor: 'var(--bg-inset)',
+                      color: waCopied ? 'var(--accent-sawah)' : 'var(--text-primary)',
+                    }}
+                    title="Salin ringkasan rapi siap kirim ke WhatsApp"
+                  >
+                    {waCopied ? <CheckCheck className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    {waCopied ? 'Tersalin' : 'Salin WA'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSimModalOpen(false)}
+                    className="p-1.5 opacity-70 hover:opacity-100 cursor-pointer shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => setSimModalOpen(false)}
-                className="p-1.5 opacity-70 hover:opacity-100 cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
+
+              {/* Plot Switcher langsung di dalam modal Simulasi */}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setSelectedPlotId('all')}
+                  className="px-2.5 py-1 rounded-lg text-[11px] font-medium border transition cursor-pointer"
+                  style={{
+                    backgroundColor: !activePlot ? 'var(--bg-card-elevated)' : 'var(--bg-inset)',
+                    borderColor: !activePlot ? 'var(--accent-sawah)' : 'var(--border-subtle)',
+                    color: !activePlot ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  }}
+                >
+                  Semua ({plots.length})
+                </button>
+                {plots.map((plot) => {
+                  const active = selectedPlotId === plot.id;
+                  const isSewa = plot.ownership === 'sewa';
+                  return (
+                    <button
+                      key={plot.id}
+                      type="button"
+                      onClick={() => setSelectedPlotId(plot.id)}
+                      className="px-2.5 py-1 rounded-lg text-[11px] font-medium border transition inline-flex items-center gap-1.5 cursor-pointer"
+                      style={{
+                        backgroundColor: active ? 'var(--bg-card-elevated)' : 'var(--bg-inset)',
+                        borderColor: active
+                          ? isSewa ? 'var(--accent-rent)' : 'var(--accent-sawah)'
+                          : 'var(--border-subtle)',
+                        color: active ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      }}
+                    >
+                      <span
+                        className="w-1.5 h-1.5 rounded-full"
+                        style={{ backgroundColor: isSewa ? 'var(--accent-rent)' : 'var(--accent-sawah)' }}
+                      />
+                      <span>{formatPlotLabel(plot.name)}</span>
+                      <span className="text-[10px] opacity-65 font-mono-num">({formatNumber(plot.luasBata)}b)</span>
+                    </button>
+                  );
+                })}
+                {activePlot && (activePlot.simTonPerBau !== undefined || activePlot.simHargaGKP !== undefined) && (
+                  <button
+                    type="button"
+                    onClick={() => updateSimValues({ simTonPerBau: undefined, simHargaGKP: undefined })}
+                    className="ml-auto px-2 py-1 rounded-lg text-[10px] font-medium border cursor-pointer"
+                    style={{ borderColor: 'var(--border-subtle)', color: 'var(--text-muted)' }}
+                    title="Reset slider petak ini agar ikut angka global"
+                  >
+                    Reset ke Global
+                  </button>
+                )}
+              </div>
             </div>
 
-            {/* Interactive Sliders */}
-            <div className="bento-inset p-4 flex flex-col gap-4">
-              {!activePlot ? (() => {
+            {/* Interactive Sliders + Skenario 3 Titik */}
+            <div className="bento-inset p-4 flex flex-col gap-3.5">
+              {/* Toggle Mode Global vs Asumsi Per Petak (khusus mode Semua) */}
+              {!activePlot && plots.length > 1 && (
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b" style={{ borderColor: 'var(--border-subtle)' }}>
+                  <span className="text-[11px]" style={{ color: 'var(--text-secondary)' }}>
+                    Basis asumsi gabungan:
+                  </span>
+                  <div className="inline-flex rounded-lg p-0.5 border" style={{ backgroundColor: 'var(--bg-card)', borderColor: 'var(--border-subtle)' }}>
+                    {[
+                      { id: 'global', label: 'Slider Global (100%)' },
+                      { id: 'perPlot', label: 'Asumsi Per Petak' },
+                    ].map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setSimModeAll(m.id)}
+                        className="px-2.5 py-1 rounded-md text-[10px] font-semibold cursor-pointer transition"
+                        style={{
+                          backgroundColor: simModeAll === m.id ? 'var(--bg-card-elevated)' : 'transparent',
+                          color: simModeAll === m.id ? 'var(--accent-primary)' : 'var(--text-muted)',
+                        }}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Skenario 3 Titik Cepat (Pesimis / Normal / Optimis) */}
+              <div className="grid grid-cols-3 gap-1.5">
+                {BEP_SCENARIOS.map((sc) => {
+                  const scProfit = metrics.totalBau * sc.tonPerBau * 1000 * sc.hargaGKP - metrics.totalCost;
+                  const active =
+                    (activePlot || simModeAll === 'global') &&
+                    Math.abs(simTonPerBau - sc.tonPerBau) < 0.05 &&
+                    Math.abs(simHargaGKP - sc.hargaGKP) < 50;
+                  return (
+                    <button
+                      key={sc.id}
+                      type="button"
+                      onClick={() => {
+                        if (!activePlot) setSimModeAll('global');
+                        updateSimValues({ simTonPerBau: sc.tonPerBau, simHargaGKP: sc.hargaGKP });
+                      }}
+                      className="bento-card px-2 py-1.5 text-left flex flex-col gap-0.5 cursor-pointer transition hover:border-[var(--border-strong)]"
+                      style={{
+                        borderColor: active ? sc.color : undefined,
+                      }}
+                    >
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[10px] font-bold" style={{ color: sc.color }}>{sc.label}</span>
+                        <span className="text-[9px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
+                          {formatNumber(sc.tonPerBau, 1)}t · {formatRupiah(sc.hargaGKP)}
+                        </span>
+                      </div>
+                      <span
+                        className="font-mono-num text-[11px] font-bold truncate"
+                        style={{ color: scProfit >= 0 ? 'var(--accent-sawah)' : 'var(--accent-danger)' }}
+                      >
+                        {formatRupiah(scProfit, true)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {!activePlot && simModeAll === 'perPlot' ? (
+                <div className="text-[11px] flex flex-col gap-1.5 pt-1">
+                  <span style={{ color: 'var(--text-muted)' }}>
+                    Menjumlahkan asumsi masing-masing petak (ubah di tab petak satuan):
+                  </span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                    {plots.map((pl) => {
+                      const pBau = bataToBau(Number(pl.luasBata) || 0, bataPerBau);
+                      const pTon = pl.simTonPerBau ?? globalSimTonPerBau;
+                      const pHarga = pl.simHargaGKP ?? globalSimHargaGKP;
+                      return (
+                        <button
+                          key={pl.id}
+                          type="button"
+                          onClick={() => setSelectedPlotId(pl.id)}
+                          className="bento-card px-2.5 py-1.5 flex items-center justify-between text-left text-[11px] font-mono-num cursor-pointer hover:border-[var(--border-strong)]"
+                        >
+                          <span className="font-semibold truncate">{formatPlotLabel(pl.name)}</span>
+                          <span style={{ color: 'var(--accent-primary)' }}>
+                            {formatNumber(pTon, 1)}t/bau · {formatRupiah(pHarga)} ({formatNumber(pBau * pTon, 2)}t)
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : !activePlot ? (() => {
                 const maxTotalTon = Math.max(10, Math.round(metrics.totalBau * 10 * 10) / 10);
                 const minTotalTon = Math.max(0.5, Math.round(metrics.totalBau * 1.0 * 10) / 10);
                 const curTotalTon = Math.min(maxTotalTon, Math.max(minTotalTon, Math.round(metrics.estimatedTon * 10) / 10));
@@ -1294,7 +1646,7 @@ export default React.memo(function SawahWidget({
                 <div className="flex items-center justify-between text-xs mb-1.5">
                   <span style={{ color: 'var(--text-secondary)' }}>Harga GKP (Gabah Kering Panen)</span>
                   <span className="font-mono-num text-sm font-bold" style={{ color: 'var(--accent-primary)' }}>
-                    {formatRupiah(simHargaGKP)} / kg
+                    {formatRupiah(metrics.effectiveHargaGKP)} / kg
                   </span>
                 </div>
                 <input
@@ -1303,7 +1655,10 @@ export default React.memo(function SawahWidget({
                   max="20000"
                   step="100"
                   value={simHargaGKP}
-                  onChange={(e) => updateSimValues({ simHargaGKP: Number(e.target.value) })}
+                  onChange={(e) => {
+                    if (!activePlot) setSimModeAll('global');
+                    updateSimValues({ simHargaGKP: Number(e.target.value) });
+                  }}
                   className="desk-slider"
                 />
                 <div className="flex justify-between text-[10px] font-mono-num mt-1" style={{ color: 'var(--text-muted)' }}>
@@ -1313,6 +1668,72 @@ export default React.memo(function SawahWidget({
                 </div>
               </div>
             </div>
+
+            {/* Peringatan Risiko Sewa / Cashflow Defisit pada Skenario Pesimis */}
+            {(() => {
+              const pesimisProfit = metrics.totalBau * 4.5 * 1000 * 6500 - metrics.totalCost;
+              const minTonPerBauBulog = metrics.totalBau > 0 ? metrics.totalCost / (metrics.totalBau * 1000 * 6500) : 0;
+              if (pesimisProfit >= 0) return null;
+              return (
+                <div
+                  className="rounded-xl px-3.5 py-2.5 border flex items-start gap-2.5 text-xs"
+                  style={{ backgroundColor: 'var(--bg-inset)', borderColor: 'var(--accent-danger)' }}
+                >
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--accent-danger)' }} />
+                  <div className="min-w-0">
+                    <span className="font-bold block" style={{ color: 'var(--accent-danger)' }}>
+                      Rawan Rugi di HPP Bulog (Skenario Pesimis: {formatRupiah(pesimisProfit)})
+                    </span>
+                    <span className="text-[11px] font-mono-num" style={{ color: 'var(--text-secondary)' }}>
+                      Pada harga GKP Rp6.500/kg, butuh minimal <strong>{formatNumber(minTonPerBauBulog, 2)} ton/bau</strong> agar tidak defisit (terutama biaya sewa/modal tinggi).
+                    </span>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Auto-Kalibrasi: Estimasi Simulasi vs Realisasi Panen */}
+            {(() => {
+              const matchedHarvests = (sawahData.harvests || []).filter(
+                (h) => (h.seasonId || firstSeasonId) === activeSeasonId && visiblePlotIds.has(h.plotId)
+              );
+              if (matchedHarvests.length === 0) return null;
+              const realKg = matchedHarvests.reduce((s, h) => s + (Number(h.kgGkp || h.weightKg || 0) || 0), 0);
+              const realRev = matchedHarvests.reduce((s, h) => s + (Number(h.totalRevenue || h.revenue || 0) || 0), 0);
+              if (realKg <= 0) return null;
+              const realTonPerBau = metrics.totalBau > 0 ? realKg / 1000 / metrics.totalBau : 0;
+              const realAvgPrice = realRev > 0 ? realRev / realKg : simHargaGKP;
+              const diffKg = realKg - metrics.estimatedKg;
+              return (
+                <div className="bento-inset p-3 flex flex-wrap items-center justify-between gap-2 border" style={{ borderColor: 'var(--accent-sawah)' }}>
+                  <div className="min-w-0">
+                    <span className="text-[11px] font-semibold block" style={{ color: 'var(--accent-sawah)' }}>
+                      Kalibrasi: Realisasi Panen ({matchedHarvests.length} catatan)
+                    </span>
+                    <span className="text-[10px] font-mono-num block" style={{ color: 'var(--text-secondary)' }}>
+                      Realisasi <strong>{formatNumber(realKg, 0)} kg</strong> ({formatNumber(realTonPerBau, 2)} t/bau · {formatRupiah(realAvgPrice)}/kg) · Selisih{' '}
+                      <strong style={{ color: diffKg >= 0 ? 'var(--accent-sawah)' : 'var(--accent-danger)' }}>
+                        {diffKg >= 0 ? '+' : ''}{formatNumber(diffKg, 0)} kg
+                      </strong> vs simulasi
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!activePlot) setSimModeAll('global');
+                      updateSimValues({
+                        simTonPerBau: Math.max(1, Math.min(10, Math.round(realTonPerBau * 10) / 10)),
+                        simHargaGKP: Math.max(1000, Math.min(20000, Math.round(realAvgPrice / 100) * 100)),
+                      });
+                    }}
+                    className="px-2.5 py-1 rounded-lg text-[10px] font-semibold cursor-pointer shrink-0"
+                    style={{ backgroundColor: 'var(--accent-sawah)', color: '#04120c' }}
+                  >
+                    Pakai Angka Realisasi
+                  </button>
+                </div>
+              );
+            })()}
 
             {/* Big Margin Result */}
             <div
@@ -1572,72 +1993,84 @@ export default React.memo(function SawahWidget({
               );
             })()}
 
-            {/* Split Comparison: Milik Sendiri vs Lahan Sewa */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div className="bento-inset p-3.5 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold" style={{ color: 'var(--accent-sawah)' }}>Lahan Milik Sendiri</span>
-                  <span className="text-[11px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
-                    {formatNumber(metrics.milikGroup.bata)} bata ({formatNumber(metrics.milikGroup.bau, 2)} bau)
-                  </span>
-                </div>
-                <div className="flex justify-between text-[11px] font-mono-num">
-                  <span style={{ color: 'var(--text-muted)' }}>RAB Modal ({formatRupiah(metrics.milikGroup.costPerBata)}/bata)</span>
-                  <span>{formatRupiah(metrics.milikGroup.totalCost)}</span>
-                </div>
-                <div className="flex justify-between text-[11px] font-mono-num">
-                  <span style={{ color: 'var(--text-muted)' }}>BEP GKP</span>
-                  <span>{formatRupiah(metrics.milikGroup.bepHarga)}/kg</span>
-                </div>
-                <div className="flex justify-between text-xs font-mono-num font-bold pt-1 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <span>Proyeksi Profit</span>
-                  <span style={{ color: 'var(--accent-sawah)' }}>{formatRupiah(metrics.milikGroup.profit)}</span>
-                </div>
-              </div>
+            {/* Split Comparison: Milik Sendiri vs Lahan Sewa (hanya mode Semua Lahan) */}
+            {!activePlot && (metrics.milikGroup.count > 0 || metrics.sewaGroup.count > 0) && (
+              <div className={`grid grid-cols-1 ${metrics.milikGroup.count > 0 && metrics.sewaGroup.count > 0 ? 'sm:grid-cols-2' : ''} gap-2.5`}>
+                {metrics.milikGroup.count > 0 && (
+                  <div className="bento-inset p-3.5 flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold" style={{ color: 'var(--accent-sawah)' }}>Lahan Milik Sendiri</span>
+                      <span className="text-[11px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
+                        {formatNumber(metrics.milikGroup.bata)} bata ({formatNumber(metrics.milikGroup.bau, 2)} bau)
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-[11px] font-mono-num">
+                      <span style={{ color: 'var(--text-muted)' }}>RAB Modal ({formatRupiah(metrics.milikGroup.costPerBata)}/bata)</span>
+                      <span>{formatRupiah(metrics.milikGroup.totalCost)}</span>
+                    </div>
+                    <div className="flex justify-between text-[11px] font-mono-num">
+                      <span style={{ color: 'var(--text-muted)' }}>BEP GKP</span>
+                      <span>{formatRupiah(metrics.milikGroup.bepHarga)}/kg</span>
+                    </div>
+                    <div className="flex justify-between text-xs font-mono-num font-bold pt-1 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                      <span>Proyeksi Profit</span>
+                      <span style={{ color: 'var(--accent-sawah)' }}>{formatRupiah(metrics.milikGroup.profit)}</span>
+                    </div>
+                  </div>
+                )}
 
-              <div className="bento-inset p-3.5 flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold" style={{ color: 'var(--accent-rent)' }}>Lahan Sewa</span>
-                  <span className="text-[11px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
-                    {formatNumber(metrics.sewaGroup.bata)} bata ({formatNumber(metrics.sewaGroup.bau, 2)} bau)
-                  </span>
-                </div>
-                <div className="flex justify-between text-[11px] font-mono-num">
-                  <span style={{ color: 'var(--text-muted)' }}>RAB + Sewa ({formatRupiah(metrics.sewaGroup.costPerBata)}/bata)</span>
-                  <span>{formatRupiah(metrics.sewaGroup.totalCost)}</span>
-                </div>
-                <div className="flex justify-between text-[11px] font-mono-num">
-                  <span style={{ color: 'var(--text-muted)' }}>BEP GKP</span>
-                  <span>{formatRupiah(metrics.sewaGroup.bepHarga)}/kg</span>
-                </div>
-                <div className="flex justify-between text-xs font-mono-num font-bold pt-1 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <span>Proyeksi Profit</span>
-                  <span style={{ color: metrics.sewaGroup.profit >= 0 ? 'var(--accent-rent)' : 'var(--accent-danger)' }}>
-                    {formatRupiah(metrics.sewaGroup.profit)}
-                  </span>
-                </div>
+                {metrics.sewaGroup.count > 0 && (
+                  <div className="bento-inset p-3.5 flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold" style={{ color: 'var(--accent-rent)' }}>Lahan Sewa</span>
+                      <span className="text-[11px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
+                        {formatNumber(metrics.sewaGroup.bata)} bata ({formatNumber(metrics.sewaGroup.bau, 2)} bau)
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-[11px] font-mono-num">
+                      <span style={{ color: 'var(--text-muted)' }}>RAB + Sewa ({formatRupiah(metrics.sewaGroup.costPerBata)}/bata)</span>
+                      <span>{formatRupiah(metrics.sewaGroup.totalCost)}</span>
+                    </div>
+                    <div className="flex justify-between text-[11px] font-mono-num">
+                      <span style={{ color: 'var(--text-muted)' }}>BEP GKP</span>
+                      <span>{formatRupiah(metrics.sewaGroup.bepHarga)}/kg</span>
+                    </div>
+                    <div className="flex justify-between text-xs font-mono-num font-bold pt-1 border-t" style={{ borderColor: 'var(--border-subtle)' }}>
+                      <span>Proyeksi Profit</span>
+                      <span style={{ color: metrics.sewaGroup.profit >= 0 ? 'var(--accent-rent)' : 'var(--accent-danger)' }}>
+                        {formatRupiah(metrics.sewaGroup.profit)}
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
+            )}
 
-            {/* RAB vs Pengeluaran Riil (Dompet Sawah) — hanya saat mode Semua Lahan */}
-            {!activePlot ? (() => {
-              const real = realSawah.total;
-              const diff = rabAllBlocks - real;
-              const usedPct = rabAllBlocks > 0 ? Math.round((real / rabAllBlocks) * 100) : 0;
+            {/* RAB vs Pengeluaran Riil (Dompet Sawah) — mendukung Semua & Per Petak */}
+            {(() => {
+              const targetRab = activePlot ? metrics.totalCost : rabAllBlocks;
+              const real = activePlot ? realSawah.plotTotal : realSawah.total;
+              const realCount = activePlot ? realSawah.plotCount : realSawah.count;
+              const diff = targetRab - real;
+              const usedPct = targetRab > 0 ? Math.round((real / targetRab) * 100) : 0;
               const profitReal = metrics.grossRevenue - real;
               const bepReal = metrics.estimatedKg > 0 ? real / metrics.estimatedKg : 0;
               return (
                 <div className="bento-inset p-3.5 flex flex-col gap-2 border" style={{ borderColor: 'var(--border-strong)' }}>
                   <div className="flex flex-wrap items-center justify-between gap-1">
-                    <span className="text-xs font-semibold">RAB vs Pengeluaran Riil</span>
+                    <span className="text-xs font-semibold">
+                      RAB vs Pengeluaran Riil {activePlot ? `· ${formatPlotLabel(activePlot.name)}` : ''}
+                    </span>
                     <span className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                      Riil = Dompet Sawah di Keuangan ({realSawah.count} transaksi musim ini · gabungan semua blok)
+                      {activePlot
+                        ? `Dompet Sawah bertag ${formatPlotLabel(activePlot.name)} (${realCount} tx)`
+                        : `Dompet Sawah musim ini (${realCount} tx · semua blok)`}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                     <div className="bento-card p-2.5">
                       <span className="text-[10px] block" style={{ color: 'var(--text-muted)' }}>RAB (Rencana)</span>
-                      <span className="font-mono-num text-xs font-bold block mt-0.5">{formatRupiah(rabAllBlocks)}</span>
+                      <span className="font-mono-num text-xs font-bold block mt-0.5">{formatRupiah(targetRab)}</span>
                     </div>
                     <div className="bento-card p-2.5">
                       <span className="text-[10px] block" style={{ color: 'var(--text-muted)' }}>Pengeluaran Riil</span>
@@ -1660,19 +2093,20 @@ export default React.memo(function SawahWidget({
                       style={{ width: `${Math.min(100, usedPct)}%`, backgroundColor: usedPct > 100 ? 'var(--accent-danger)' : 'var(--accent-sawah)' }}
                     />
                   </div>
-                  <div className="flex justify-between text-[10px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
+                  <div className="flex flex-wrap justify-between gap-1 text-[10px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
                     <span>{usedPct}% RAB terpakai</span>
                     <span style={{ color: profitReal >= 0 ? 'var(--accent-sawah)' : 'var(--accent-danger)' }}>
                       Profit berdasar Riil: {formatRupiah(profitReal)}
                     </span>
                   </div>
+                  {activePlot && realSawah.unassignedCount > 0 && (
+                    <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
+                      Info: ada {realSawah.unassignedCount} transaksi Sawah ({formatRupiah(realSawah.unassignedTotal)}) belum diberi tag petak. Pilih petak saat catat pengeluaran di panel Keuangan agar masuk ke blok ini.
+                    </p>
+                  )}
                 </div>
               );
-            })() : (
-              <p className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                Pengeluaran riil dicatat di panel Keuangan (Dompet Sawah) dan tidak dipecah per blok — pilih "Semua" untuk membandingkan RAB vs riil.
-              </p>
-            )}
+            })()}
 
             {/* Rincian per Blok: proporsi luas, tonase & bagi hasil (mode Semua Lahan) */}
             {!activePlot && blockBreakdown.length > 1 && (() => {
@@ -1766,15 +2200,7 @@ export default React.memo(function SawahWidget({
             {/* Kontrol Pagu Budget vs RAB Indramayu 2026 (Skala Luas Bau Aktif) */}
             {(() => {
               const bau = Math.max(0.1, metrics.totalBau || 1);
-              const rabBenchmarks = [
-                { id: 'bibit', label: 'Bibit', perBau: 300000 },
-                { id: 'pupuk', label: 'Pupuk (Subsidi)', perBau: 728000 },
-                { id: 'obat', label: 'Obat / Pestisida', perBau: 1500000 },
-                { id: 'traktor', label: 'Traktor / Olah', perBau: 1100000 },
-                { id: 'upah', label: 'Upah / Tandur / Matun', perBau: 3650000 },
-                { id: 'irigasi', label: 'Irigasi / Pompa', perBau: 600000 },
-                { id: 'panen', label: 'Panen / Combine', perBau: 2800000 },
-              ];
+              const rabBenchmarks = RAB_BENCHMARKS_INDRAMAYU;
               const actualMap = {};
               visibleExpenses.forEach((e) => {
                 const c = e.category || 'lainnya';
@@ -1856,6 +2282,16 @@ export default React.memo(function SawahWidget({
                 </button>
                 <button
                   type="button"
+                  onClick={handleAutoFillRab}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer"
+                  style={{ borderColor: 'var(--accent-sawah)', backgroundColor: 'var(--bg-inset)', color: 'var(--accent-sawah)' }}
+                  title={`Isi otomatis pos RAB standar Indramayu 2026 yang belum ada untuk ${activePlot ? formatPlotLabel(activePlot.name) : formatPlotLabel(plots[0]?.name || 'petak')}`}
+                >
+                  <Calculator className="w-3.5 h-3.5" />
+                  Isi RAB Standar
+                </button>
+                <button
+                  type="button"
                   onClick={() => openAddExpense(null)}
                   className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer"
                   style={{ backgroundColor: 'var(--accent-sawah)', color: '#04120c' }}
@@ -1873,22 +2309,72 @@ export default React.memo(function SawahWidget({
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div className="bento-inset p-3">
-                <span className="text-[10px] uppercase block" style={{ color: 'var(--text-muted)' }}>Biaya / Bata</span>
-                <span className="font-mono-num text-sm font-bold">{formatRupiah(metrics.costPerBata)}</span>
+                <span className="text-[10px] uppercase block" style={{ color: 'var(--text-muted)' }}>Operasional ({visibleExpenses.length} pos)</span>
+                <span className="font-mono-num text-xs font-bold block mt-0.5">{formatRupiah(metrics.operationalCost)}</span>
               </div>
               <div className="bento-inset p-3">
-                <span className="text-[10px] uppercase block" style={{ color: 'var(--text-muted)' }}>Biaya / Bau</span>
-                <span className="font-mono-num text-sm font-bold">{formatRupiah(metrics.costPerBau, true)}</span>
+                <span className="text-[10px] uppercase block" style={{ color: 'var(--text-muted)' }}>Sewa / Musim</span>
+                <span className="font-mono-num text-xs font-bold block mt-0.5" style={{ color: 'var(--accent-rent)' }}>
+                  {formatRupiah(metrics.rentCost)}
+                </span>
               </div>
               <div className="bento-inset p-3">
                 <span className="text-[10px] uppercase block" style={{ color: 'var(--text-muted)' }}>Total RAB</span>
-                <span className="font-mono-num text-sm font-bold" style={{ color: 'var(--accent-primary)' }}>
+                <span className="font-mono-num text-xs font-bold block mt-0.5" style={{ color: 'var(--accent-primary)' }}>
                   {formatRupiah(metrics.totalCost)}
                 </span>
               </div>
+              <div className="bento-inset p-3">
+                <span className="text-[10px] uppercase block" style={{ color: 'var(--text-muted)' }}>Biaya / Bata</span>
+                <span className="font-mono-num text-xs font-bold block mt-0.5">{formatRupiah(metrics.costPerBata)}</span>
+                <span className="text-[10px] font-mono-num block" style={{ color: 'var(--text-muted)' }}>{formatRupiah(metrics.costPerBau, true)}/bau</span>
+              </div>
             </div>
+
+            {/* Arus Kas Musiman (Cashflow Timeline per Fase HST) */}
+            {(() => {
+              const phaseBuckets = [
+                { id: 'prep', label: 'Persiapan · 0 HST', cats: ['sewa', 'traktor', 'bibit'], amount: metrics.rentCost, color: 'var(--accent-rent)' },
+                { id: 'fert', label: 'Pupuk · 10–25 HST', cats: ['pupuk', 'upah'], amount: 0, color: 'var(--accent-sawah)' },
+                { id: 'care', label: 'Rawat · 35–60 HST', cats: ['obat', 'irigasi'], amount: 0, color: 'var(--accent-weather)' },
+                { id: 'harv', label: 'Panen · 100+ HST', cats: ['panen'], amount: 0, color: 'var(--accent-primary)' },
+              ];
+              visibleExpenses.forEach((e) => {
+                const cat = String(e.category || '').toLowerCase();
+                const amt = Number(e.amount) || 0;
+                const found = phaseBuckets.find((b) => b.cats.includes(cat));
+                if (found) found.amount += amt;
+                else phaseBuckets[2].amount += amt;
+              });
+              const totalPhase = Math.max(1, phaseBuckets.reduce((s, b) => s + b.amount, 0));
+              return (
+                <div className="bento-inset p-3 flex flex-col gap-1.5">
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="font-semibold">Arus Kas Musiman (Timeline per Fase HST)</span>
+                    <span className="text-[10px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
+                      Kapan modal besar cair
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    {phaseBuckets.map((b) => {
+                      const pct = Math.round((b.amount / totalPhase) * 100);
+                      return (
+                        <div key={b.id} className="bento-card p-2 flex flex-col gap-1">
+                          <span className="text-[9px] font-semibold truncate" style={{ color: b.color }}>{b.label}</span>
+                          <span className="font-mono-num text-[11px] font-bold">{formatRupiah(b.amount, true)}</span>
+                          <div className="w-full h-1 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--slider-track)' }}>
+                            <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: b.color }} />
+                          </div>
+                          <span className="text-[9px] font-mono-num" style={{ color: 'var(--text-muted)' }}>{pct}% dari RAB</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="flex flex-wrap gap-1.5">
               {Object.entries(metrics.byCategory).map(([catKey, val]) => {
@@ -1946,6 +2432,30 @@ export default React.memo(function SawahWidget({
                       </div>
                       <div className="flex items-center gap-1.5 shrink-0">
                         <span className="font-mono-num text-xs font-bold mr-1">{formatRupiah(item.amount)}</span>
+                        {onAddRealExpense && (() => {
+                          const paidTx = (transactions || []).find(
+                            (t) => t.type === 'expense' && t.rabId === item.id
+                          );
+                          return paidTx ? (
+                            <span
+                              className="px-1.5 py-0.5 rounded text-[10px] font-semibold border"
+                              style={{ borderColor: 'var(--accent-sawah)', color: 'var(--accent-sawah)', backgroundColor: 'var(--bg-card)' }}
+                              title={`Sudah dicatat ke Dompet Sawah (${formatShortDate(paidTx.date)})`}
+                            >
+                              ✓ Lunas
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => handlePayRabItem(item)}
+                              className="px-2 py-0.5 rounded text-[10px] font-semibold cursor-pointer"
+                              style={{ backgroundColor: 'var(--accent-primary)', color: '#1a1002' }}
+                              title="Catat nominal ini sebagai pengeluaran riil di Dompet Sawah"
+                            >
+                              Bayar
+                            </button>
+                          );
+                        })()}
                         <button
                           type="button"
                           onClick={() => openAddExpense(item)}

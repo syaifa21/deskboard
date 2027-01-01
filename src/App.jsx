@@ -283,6 +283,7 @@ export default function App() {
         weather={weather}
         sawahData={sawahData}
         transactions={transactions}
+        debts={debts}
         goals={goals}
         plannerData={plannerData}
         settings={settings}

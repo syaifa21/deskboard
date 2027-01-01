@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import {
   Sun,
   Moon,
@@ -20,7 +20,7 @@ import {
 import { formatIndonesianDate, getSprayWindowStatus } from '../utils/format';
 import { describeWmoCode } from '../hooks/useDualWeather';
 import { usePrayerTimes, getNextPrayer, formatCountdown } from '../hooks/usePrayerTimes';
-import WeatherLogModal from './WeatherLogModal';
+const WeatherLogModal = lazy(() => import('./WeatherLogModal'));
 
 function WeatherIcon({ icon, isDay, isNightTheme, className = 'w-5 h-5' }) {
   const colorClass = isNightTheme
@@ -522,12 +522,16 @@ export default React.memo(function ClockWeatherWidget({
           </div>
         </div>
       )}
-      <WeatherLogModal
-        open={weatherLogOpen}
-        onClose={() => setWeatherLogOpen(false)}
-        locations={weather.locations}
-        isNightTheme={isNightTheme}
-      />
+      {weatherLogOpen && (
+        <Suspense fallback={null}>
+          <WeatherLogModal
+            open={weatherLogOpen}
+            onClose={() => setWeatherLogOpen(false)}
+            locations={weather.locations}
+            isNightTheme={isNightTheme}
+          />
+        </Suspense>
+      )}
     </section>
   );
 });

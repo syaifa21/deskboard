@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   Wallet,
   Plus,
@@ -110,6 +110,17 @@ export default React.memo(function FinanceWidget({
   const [newPotName, setNewPotName] = useState('');
   const [filterPot, setFilterPot] = useState('all');
   const [historyMonth, setHistoryMonth] = useState('all');
+  const [historyLimit, setHistoryLimit] = useState(60);
+
+  useEffect(() => {
+    const onQuick = (ev) => {
+      if (ev?.detail?.action === 'add-expense') {
+        setAddModalOpen(true);
+      }
+    };
+    window.addEventListener('deskboard:quick-action', onQuick);
+    return () => window.removeEventListener('deskboard:quick-action', onQuick);
+  }, []);
 
   const handleRenamePot = (id, label) => {
     if (!onChangeFinancePots) return;
@@ -1214,7 +1225,8 @@ export default React.memo(function FinanceWidget({
                   Belum ada transaksi untuk filter ini.
                 </div>
               ) : (
-                filteredHistory.map((tx) => {
+                <>
+                {filteredHistory.slice(0, historyLimit).map((tx) => {
                   const isIncome = tx.type === 'income' || tx.type === 'transfer_in';
                   const potLabel = pots.find((p) => p.id === tx.pot)?.label || tx.pot;
                   return (
@@ -1269,7 +1281,18 @@ export default React.memo(function FinanceWidget({
                       </div>
                     </div>
                   );
-                })
+                })}
+                {filteredHistory.length > historyLimit && (
+                  <button
+                    type="button"
+                    onClick={() => setHistoryLimit((n) => n + 60)}
+                    className="w-full py-2 rounded-xl text-xs font-semibold border cursor-pointer"
+                    style={{ backgroundColor: 'var(--bg-inset)', borderColor: 'var(--border-strong)', color: 'var(--accent-primary)' }}
+                  >
+                    Muat Lebih Banyak (sisa {filteredHistory.length - historyLimit} transaksi)
+                  </button>
+                )}
+                </>
               )}
             </div>
           </div>

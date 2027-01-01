@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
 import { useLocalStorage } from './hooks/useLocalStorage';
 import { useWakeLock } from './hooks/useWakeLock';
 import { useDualWeather } from './hooks/useDualWeather';
@@ -22,9 +22,10 @@ import MusicPlayer from './components/MusicPlayer';
 import PomodoroTimer from './components/PomodoroTimer';
 import PinModal from './components/PinModal';
 import AiAdvisorStrip from './components/AiAdvisorStrip';
-import StandbyOverlay from './components/StandbyOverlay';
-import SettingsModal from './components/SettingsModal';
-import GlobalSearchModal from './components/GlobalSearchModal';
+import MobileQuickBar from './components/MobileQuickBar';
+const StandbyOverlay = lazy(() => import('./components/StandbyOverlay'));
+const SettingsModal = lazy(() => import('./components/SettingsModal'));
+const GlobalSearchModal = lazy(() => import('./components/GlobalSearchModal'));
 
 export default function App() {
   const [settings, setSettings] = useLocalStorage('deskboard_v1_settings', DEFAULT_SETTINGS);
@@ -426,37 +427,45 @@ export default function App() {
         </div>
       )}
 
+      <MobileQuickBar />
+
       <PinModal open={cloudSync.pinOpen} onSubmit={cloudSync.submitPin} onClose={cloudSync.closePin} />
 
-      {standbyOpen && (
-        <StandbyOverlay
-          settings={settings}
-          weather={weather}
-          plots={sawahData.plots}
-          onClose={() => setStandbyOpen(false)}
-        />
-      )}
+      <Suspense fallback={null}>
+        {standbyOpen && (
+          <StandbyOverlay
+            settings={settings}
+            weather={weather}
+            plots={sawahData.plots}
+            onClose={() => setStandbyOpen(false)}
+          />
+        )}
 
-      <GlobalSearchModal
-        open={searchOpen}
-        onClose={() => setSearchOpen(false)}
-        sawahData={sawahData}
-        transactions={transactions}
-        debts={debts}
-        goals={goals}
-        plannerData={plannerData}
-        settings={settings}
-      />
+        {searchOpen && (
+          <GlobalSearchModal
+            open={searchOpen}
+            onClose={() => setSearchOpen(false)}
+            sawahData={sawahData}
+            transactions={transactions}
+            debts={debts}
+            goals={goals}
+            plannerData={plannerData}
+            settings={settings}
+          />
+        )}
 
-      <SettingsModal
-        open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
-        settings={settings}
-        onUpdateSettings={updateSettings}
-        onExportBackup={handleExportBackup}
-        onImportBackup={handleImportBackup}
-        onResetDemo={handleResetDemo}
-      />
+        {settingsOpen && (
+          <SettingsModal
+            open={settingsOpen}
+            onClose={() => setSettingsOpen(false)}
+            settings={settings}
+            onUpdateSettings={updateSettings}
+            onExportBackup={handleExportBackup}
+            onImportBackup={handleImportBackup}
+            onResetDemo={handleResetDemo}
+          />
+        )}
+      </Suspense>
     </div>
   );
 }

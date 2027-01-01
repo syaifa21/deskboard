@@ -141,7 +141,11 @@ export default function SeasonCompareModal({
       }
 
       const nextPlots = form.resetPlantDate
-        ? (prev.plots || []).map((p) => ({ ...p, tanggalTanam: form.startDate || getOffsetIsoDate(0) }))
+        ? (prev.plots || []).map((p) => ({
+            ...p,
+            tanggalTanam: form.startDate || getOffsetIsoDate(0),
+            stageOverride: 'pra-tanam',
+          }))
         : prev.plots || [];
 
       return {
@@ -243,11 +247,30 @@ export default function SeasonCompareModal({
 
         {tab === 'new' ? (
           <form onSubmit={handleCreateSeason} className="bento-inset p-4 flex flex-col gap-3.5 max-w-lg">
-            <div>
-              <h4 className="text-sm font-semibold">Mulai Musim Tanam Baru</h4>
-              <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                Semua data biaya &amp; panen musim sebelumnya tetap tersimpan untuk perbandingan.
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 className="text-sm font-semibold">Wizard Tutup Musim &amp; Mulai Musim Baru</h4>
+                <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  Data biaya &amp; panen musim lama tetap terarsip untuk perbandingan.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  const yr = new Date().getFullYear();
+                  setForm({
+                    name: `MT ${seasons.length + 1} ${yr}`,
+                    startDate: getOffsetIsoDate(0),
+                    note: 'Mulai dari fase Pra-Tanam (Olah Lahan)',
+                    copyExpenses: false,
+                    resetPlantDate: true,
+                  });
+                }}
+                className="px-2.5 py-1 rounded-lg text-[10px] font-semibold border cursor-pointer shrink-0"
+                style={{ borderColor: 'var(--accent-primary)', backgroundColor: 'var(--bg-card)', color: 'var(--accent-primary)' }}
+              >
+                Preset Tutup Musim → Pra-Tanam
+              </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

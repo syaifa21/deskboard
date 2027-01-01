@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, Suspense, lazy } from 'react';
 import {
   Sprout,
   Plus,
@@ -28,13 +28,14 @@ import {
   CheckCheck,
 } from 'lucide-react';
 import { SAWAH_CATEGORIES, FINANCE_POTS } from '../data/defaultData';
-import HarvestModal from './HarvestModal';
-import SeasonCompareModal from './SeasonCompareModal';
-import SawahLogModal from './SawahLogModal';
-import SawahKasbonModal from './SawahKasbonModal';
-import SawahGuideModal from './SawahGuideModal';
-import SeasonReportModal from './SeasonReportModal';
-import SawahToolsModal from './SawahToolsModal';
+import RabCashflowBar from './sawah/RabCashflowBar';
+const HarvestModal = lazy(() => import('./HarvestModal'));
+const SeasonCompareModal = lazy(() => import('./SeasonCompareModal'));
+const SawahLogModal = lazy(() => import('./SawahLogModal'));
+const SawahKasbonModal = lazy(() => import('./SawahKasbonModal'));
+const SawahGuideModal = lazy(() => import('./SawahGuideModal'));
+const SeasonReportModal = lazy(() => import('./SeasonReportModal'));
+const SawahToolsModal = lazy(() => import('./SawahToolsModal'));
 import {
   formatRupiah,
   formatNumber,
@@ -125,6 +126,17 @@ export default React.memo(function SawahWidget({
   const [seasonModalOpen, setSeasonModalOpen] = useState(false);
   const [logModalOpen, setLogModalOpen] = useState(false);
   const [logModalMode, setLogModalMode] = useState('pengecekan');
+
+  useEffect(() => {
+    const onQuick = (ev) => {
+      if (ev?.detail?.action === 'cek-lahan') {
+        setLogModalMode('pengecekan');
+        setLogModalOpen(true);
+      }
+    };
+    window.addEventListener('deskboard:quick-action', onQuick);
+    return () => window.removeEventListener('deskboard:quick-action', onQuick);
+  }, []);
   const [kasbonModalOpen, setKasbonModalOpen] = useState(false);
   const [guideModalOpen, setGuideModalOpen] = useState(false);
   const [reportModalOpen, setReportModalOpen] = useState(false);
@@ -1377,74 +1389,90 @@ export default React.memo(function SawahWidget({
         </div>
       </div>
 
-      <SawahToolsModal
-        open={toolsModalOpen}
-        onClose={() => setToolsModalOpen(false)}
-        plots={plots}
-        settings={settings}
-        onUpdateSettings={onUpdateSettings}
-      />
+      <Suspense fallback={null}>
+        {toolsModalOpen && (
+          <SawahToolsModal
+            open={toolsModalOpen}
+            onClose={() => setToolsModalOpen(false)}
+            plots={plots}
+            settings={settings}
+            onUpdateSettings={onUpdateSettings}
+          />
+        )}
 
-      <SeasonReportModal
-        open={reportModalOpen}
-        onClose={() => setReportModalOpen(false)}
-        season={activeSeason}
-        plots={plots}
-        expenses={seasonExpenses}
-        harvests={(sawahData.harvests || []).filter((h) => (h.seasonId || firstSeasonId) === activeSeasonId)}
-        kasbon={(sawahData.kasbon || []).filter((k) => (k.seasonId || firstSeasonId) === activeSeasonId)}
-        seasonMeta={seasonMeta}
-        bataPerBau={bataPerBau}
-      />
+        {reportModalOpen && (
+          <SeasonReportModal
+            open={reportModalOpen}
+            onClose={() => setReportModalOpen(false)}
+            season={activeSeason}
+            plots={plots}
+            expenses={seasonExpenses}
+            harvests={(sawahData.harvests || []).filter((h) => (h.seasonId || firstSeasonId) === activeSeasonId)}
+            kasbon={(sawahData.kasbon || []).filter((k) => (k.seasonId || firstSeasonId) === activeSeasonId)}
+            seasonMeta={seasonMeta}
+            bataPerBau={bataPerBau}
+          />
+        )}
 
-      <HarvestModal
-        open={harvestModalOpen}
-        onClose={() => setHarvestModalOpen(false)}
-        sawahData={sawahData}
-        setSawahData={setSawahData}
-        settings={settings}
-        activeSeasonId={activeSeasonId}
-        seasons={seasons}
-      />
+        {harvestModalOpen && (
+          <HarvestModal
+            open={harvestModalOpen}
+            onClose={() => setHarvestModalOpen(false)}
+            sawahData={sawahData}
+            setSawahData={setSawahData}
+            settings={settings}
+            activeSeasonId={activeSeasonId}
+            seasons={seasons}
+          />
+        )}
 
-      <SeasonCompareModal
-        open={seasonModalOpen}
-        onClose={() => setSeasonModalOpen(false)}
-        sawahData={sawahData}
-        setSawahData={setSawahData}
-        seasons={seasons}
-        activeSeasonId={activeSeasonId}
-        settings={settings}
-      />
+        {seasonModalOpen && (
+          <SeasonCompareModal
+            open={seasonModalOpen}
+            onClose={() => setSeasonModalOpen(false)}
+            sawahData={sawahData}
+            setSawahData={setSawahData}
+            seasons={seasons}
+            activeSeasonId={activeSeasonId}
+            settings={settings}
+          />
+        )}
 
-      <SawahLogModal
-        open={logModalOpen}
-        onClose={() => setLogModalOpen(false)}
-        sawahData={sawahData}
-        setSawahData={setSawahData}
-        activeSeasonId={activeSeasonId}
-        seasons={seasons}
-        initialMode={logModalMode}
-        sawahStock={settings?.sawahStock || []}
-        onChangeSawahStock={(sawahStock) => onUpdateSettings && onUpdateSettings({ sawahStock })}
-      />
+        {logModalOpen && (
+          <SawahLogModal
+            open={logModalOpen}
+            onClose={() => setLogModalOpen(false)}
+            sawahData={sawahData}
+            setSawahData={setSawahData}
+            activeSeasonId={activeSeasonId}
+            seasons={seasons}
+            initialMode={logModalMode}
+            sawahStock={settings?.sawahStock || []}
+            onChangeSawahStock={(sawahStock) => onUpdateSettings && onUpdateSettings({ sawahStock })}
+          />
+        )}
 
-      <SawahKasbonModal
-        open={kasbonModalOpen}
-        onClose={() => setKasbonModalOpen(false)}
-        sawahData={sawahData}
-        setSawahData={setSawahData}
-        activeSeasonId={activeSeasonId}
-        seasons={seasons}
-      />
+        {kasbonModalOpen && (
+          <SawahKasbonModal
+            open={kasbonModalOpen}
+            onClose={() => setKasbonModalOpen(false)}
+            sawahData={sawahData}
+            setSawahData={setSawahData}
+            activeSeasonId={activeSeasonId}
+            seasons={seasons}
+          />
+        )}
 
-      <SawahGuideModal
-        open={guideModalOpen}
-        onClose={() => setGuideModalOpen(false)}
-        totalBata={metrics.totalBata}
-        settings={settings}
-        activeHst={activePlot ? calculateHST(activePlot.tanggalTanam) : plots[0] ? calculateHST(plots[0].tanggalTanam) : null}
-      />
+        {guideModalOpen && (
+          <SawahGuideModal
+            open={guideModalOpen}
+            onClose={() => setGuideModalOpen(false)}
+            totalBata={metrics.totalBata}
+            settings={settings}
+            activeHst={activePlot ? calculateHST(activePlot.tanggalTanam) : plots[0] ? calculateHST(plots[0].tanggalTanam) : null}
+          />
+        )}
+      </Suspense>
 
       {/* ================= POPUP 1: SIMULASI PROFIT & BEP ================= */}
       {simModalOpen && (
@@ -2592,47 +2620,7 @@ export default React.memo(function SawahWidget({
             </div>
 
             {/* Arus Kas Musiman (Cashflow Timeline per Fase HST) */}
-            {(() => {
-              const phaseBuckets = [
-                { id: 'prep', label: 'Persiapan · 0 HST', cats: ['sewa', 'traktor', 'bibit'], amount: metrics.rentCost, color: 'var(--accent-rent)' },
-                { id: 'fert', label: 'Pupuk · 10–25 HST', cats: ['pupuk', 'upah'], amount: 0, color: 'var(--accent-sawah)' },
-                { id: 'care', label: 'Rawat · 35–60 HST', cats: ['obat', 'irigasi'], amount: 0, color: 'var(--accent-weather)' },
-                { id: 'harv', label: 'Panen · 100+ HST', cats: ['panen'], amount: 0, color: 'var(--accent-primary)' },
-              ];
-              visibleExpenses.forEach((e) => {
-                const cat = String(e.category || '').toLowerCase();
-                const amt = Number(e.amount) || 0;
-                const found = phaseBuckets.find((b) => b.cats.includes(cat));
-                if (found) found.amount += amt;
-                else phaseBuckets[2].amount += amt;
-              });
-              const totalPhase = Math.max(1, phaseBuckets.reduce((s, b) => s + b.amount, 0));
-              return (
-                <div className="bento-inset p-3 flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="font-semibold">Arus Kas Musiman (Timeline per Fase HST)</span>
-                    <span className="text-[10px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
-                      Kapan modal besar cair
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    {phaseBuckets.map((b) => {
-                      const pct = Math.round((b.amount / totalPhase) * 100);
-                      return (
-                        <div key={b.id} className="bento-card p-2 flex flex-col gap-1">
-                          <span className="text-[9px] font-semibold truncate" style={{ color: b.color }}>{b.label}</span>
-                          <span className="font-mono-num text-[11px] font-bold">{formatRupiah(b.amount, true)}</span>
-                          <div className="w-full h-1 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--slider-track)' }}>
-                            <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: b.color }} />
-                          </div>
-                          <span className="text-[9px] font-mono-num" style={{ color: 'var(--text-muted)' }}>{pct}% dari RAB</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })()}
+            <RabCashflowBar visibleExpenses={visibleExpenses} rentCost={metrics.rentCost} />
 
             <div className="flex flex-wrap gap-1.5">
               {Object.entries(metrics.byCategory).map(([catKey, val]) => {

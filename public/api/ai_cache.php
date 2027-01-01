@@ -599,6 +599,57 @@ if (!defined('AI_CACHE_LOADED')) {
         return ['ok' => false, 'error' => $lastErr];
     }
 
+if (!function_exists('aiFetchWeather30DaySummary')) {
+    /**
+     * Ambil ringkasan cuaca 30 hari terakhir langsung dari Open-Meteo (cache file 6 jam).
+     * Dipakai oleh Web AI & Bot Telegram agar rekomendasi hama/penyakit selalu berbasis riwayat hujan nyata.
+     */
+    function aiFetchWeather30DaySummary($lat, $lon, $label = 'Indramayu', $cacheDir = '') {
+        $lat = (float)$lat;
+        $lon = (float)$lon;
+        if (!$lat || !$lon) return null;
+        if ($cacheDir === '') $cacheDir = __DIR__ . '/knowledge';
+        if (!is_dir($cacheDir)) @mkdir($cacheDir, 0755, true);
+        $cacheFile = $cacheDir . '/.weather_30d_' . substr(md5(sprintf('%.3f,%.3f', $lat, $lon)), 0, 8) . '.json';
+        if (is_file($cacheFile) && (time() - (int)@filemtime($cacheFile)) < 21600) {
+            $cached = json_decode((string)@file_get_contents($cacheFile), true);
+            if (is_array($cached) && !empty($cached['hariTercatat'])) return $cached;
+        }
+        if (!function_exists('curl_init')) return null;
+        $url = 'https://api.open-meteo.com/v1/forecast?latitude=' . rawurlencode((string)$lat)
+            . '&longitude=' . rawurlencode((string)$lon)
+            . '&daily=precipitation_sum,wind_speed_10m_max&timezone=Asia%2FJakarta&past_days=30&forecast_days=1';
+        $ch = curl_init($url);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_FOLLOWLOCATION => true]);
+        $raw = curl_exec($ch);
+        curl_close($ch);
+        $d = json_decode((string)$raw, true);
+        $rains = $d['daily']['precipitation_sum'] ?? [];
+        $winds = $d['daily']['wind_speed_10m_max'] ?? [];
+        if (!is_array($rains) || count($rains) === 0) return null;
+        $rainyDays = 0; $heavyDays = 0; $totalMm = 0.0; $maxWind = 0.0;
+        foreach ($rains as $i => $r) {
+            $rv = (float)$r;
+            if ($rv >= 1.0) $rainyDays++;
+            if ($rv >= 10.0) $heavyDays++;
+            $totalMm += $rv;
+            $wv = (float)($winds[$i] ?? 0);
+            if ($wv > $maxWind) $maxWind = $wv;
+        }
+        $summary = [
+            'lokasi' => (string)$label,
+            'hariTercatat' => count($rains),
+            'hariHujan' => $rainyDays,
+            'hariHujanLebat' => $heavyDays,
+            'totalCurahHujanMm' => round($totalMm, 1),
+            'anginMaksKmJ' => round($maxWind, 1),
+            'updatedAt' => date('c'),
+        ];
+        @file_put_contents($cacheFile, json_encode($summary, JSON_UNESCAPED_UNICODE));
+        return $summary;
+    }
+}
+
     function aiQaCacheGet($pdo, $cacheKey, $ttlSeconds = 86400) {
         if (!$pdo) return null;
         try {

@@ -40,6 +40,8 @@ import {
   formatNumber,
   formatShortDate,
   calculateHST,
+  getPlotHst,
+  formatHstLabel,
   getEstimatedHarvestDate,
   getRicePhaseInfo,
   bataToBau,
@@ -153,6 +155,7 @@ export default React.memo(function SawahWidget({
     luasBata: 500,
     varietas: 'Inpari 32',
     tanggalTanam: getOffsetIsoDate(10),
+    stageOverride: '',
     targetPanenHST: 110,
     sewaAmount: 14000000,
     sewaPeriode: 'tahun',
@@ -603,6 +606,7 @@ export default React.memo(function SawahWidget({
         luasBata: plotToEdit.luasBata || 500,
         varietas: plotToEdit.varietas || 'Inpari 32',
         tanggalTanam: plotToEdit.tanggalTanam || getOffsetIsoDate(10),
+        stageOverride: plotToEdit.stageOverride || '',
         targetPanenHST: plotToEdit.targetPanenHST || 110,
         sewaAmount: plotToEdit.sewaAmount || 0,
         sewaPeriode: plotToEdit.sewaPeriode || 'tahun',
@@ -617,6 +621,7 @@ export default React.memo(function SawahWidget({
         luasBata: 300,
         varietas: 'Inpari 32',
         tanggalTanam: getOffsetIsoDate(0),
+        stageOverride: 'pra-tanam',
         targetPanenHST: 110,
         sewaAmount: 10000000,
         sewaPeriode: 'tahun',
@@ -637,6 +642,7 @@ export default React.memo(function SawahWidget({
       luasBata: Math.max(1, Number(plotForm.luasBata) || 100),
       varietas: plotForm.varietas.trim() || 'Inpari 32',
       tanggalTanam: plotForm.tanggalTanam,
+      stageOverride: plotForm.stageOverride || '',
       targetPanenHST: Math.max(60, Number(plotForm.targetPanenHST) || 110),
       sewaAmount: plotForm.ownership === 'sewa' ? Math.max(0, Number(plotForm.sewaAmount) || 0) : 0,
       sewaPeriode: plotForm.sewaPeriode,
@@ -692,7 +698,7 @@ export default React.memo(function SawahWidget({
     selectedPlotId !== 'all'
       ? plots.find((p) => p.id === selectedPlotId) || plots[0] || null
       : plots.find((p) => p.id === sopPlotOverrideId) || plots[0] || null;
-  const sopHst = sopPlot ? calculateHST(sopPlot.tanggalTanam) : 0;
+  const sopHst = sopPlot ? getPlotHst(sopPlot) : 0;
   const sopTasks = useMemo(() => getHstSopChecklist(sopHst), [sopHst]);
   const sopChecks = sawahData.sopChecks || {};
   const seasonMeta = (sawahData.seasonMeta && sawahData.seasonMeta[activeSeasonId]) || {};
@@ -833,10 +839,11 @@ export default React.memo(function SawahWidget({
       {/* Glanceable HST Strip */}
       {activePlot ? (
         (() => {
-          const hst = calculateHST(activePlot.tanggalTanam);
+          const hst = getPlotHst(activePlot);
+          const isPraTanam = hst < 0;
           const phase = getRicePhaseInfo(hst, activePlot.targetPanenHST);
-          const harvestDate = getEstimatedHarvestDate(activePlot.tanggalTanam, activePlot.targetPanenHST);
-          const daysLeft = Math.max(0, (activePlot.targetPanenHST || 110) - hst);
+          const harvestDate = isPraTanam ? null : getEstimatedHarvestDate(activePlot.tanggalTanam, activePlot.targetPanenHST);
+          const daysLeft = isPraTanam ? Math.abs(hst) : Math.max(0, (activePlot.targetPanenHST || 110) - hst);
 
           return (
             <div className="bento-inset px-4 py-3 flex flex-col gap-2.5">
@@ -846,11 +853,11 @@ export default React.memo(function SawahWidget({
                     className="font-mono-num text-lg font-bold px-2.5 py-0.5 rounded-lg shrink-0"
                     style={{
                       backgroundColor: 'var(--bg-card)',
-                      color: 'var(--accent-sawah)',
+                      color: isPraTanam ? 'var(--accent-primary)' : 'var(--accent-sawah)',
                       border: '1px solid var(--border-strong)',
                     }}
                   >
-                    {hst} HST
+                    {formatHstLabel(hst)}
                   </span>
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -874,9 +881,15 @@ export default React.memo(function SawahWidget({
 
                 <div className="flex items-center gap-2 shrink-0">
                   <div className="text-right">
-                    <div className="text-xs font-mono-num font-bold">H-{daysLeft}</div>
+                    <div className="text-xs font-mono-num font-bold">
+                      {isPraTanam
+                        ? activePlot.stageOverride === 'pra-tanam'
+                          ? 'Olah Lahan'
+                          : `Tanam H-${daysLeft}`
+                        : `H-${daysLeft}`}
+                    </div>
                     <div className="text-[10px]" style={{ color: 'var(--text-muted)' }}>
-                      {harvestDate ? formatShortDate(harvestDate.toISOString()) : '-'}
+                      {isPraTanam ? 'Belum tanam' : harvestDate ? formatShortDate(harvestDate.toISOString()) : '-'}
                     </div>
                   </div>
                   <button
@@ -923,10 +936,11 @@ export default React.memo(function SawahWidget({
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {plots.map((plot) => {
-            const hst = calculateHST(plot.tanggalTanam);
+            const hst = getPlotHst(plot);
+            const isPraTanam = hst < 0;
             const phase = getRicePhaseInfo(hst, plot.targetPanenHST);
-            const daysLeft = Math.max(0, (plot.targetPanenHST || 110) - hst);
-            const pct = Math.min(100, Math.round((hst / (plot.targetPanenHST || 110)) * 100));
+            const daysLeft = isPraTanam ? Math.abs(hst) : Math.max(0, (plot.targetPanenHST || 110) - hst);
+            const pct = isPraTanam ? 0 : Math.min(100, Math.round((hst / (plot.targetPanenHST || 110)) * 100));
             const isSewa = plot.ownership === 'sewa';
 
             return (
@@ -949,8 +963,8 @@ export default React.memo(function SawahWidget({
                     </span>
                     <span className="text-xs font-semibold truncate">{formatPlotLabel(plot.name)}</span>
                   </div>
-                  <span className="font-mono-num text-sm font-bold shrink-0" style={{ color: 'var(--accent-sawah)' }}>
-                    {hst} HST
+                  <span className="font-mono-num text-sm font-bold shrink-0" style={{ color: isPraTanam ? 'var(--accent-primary)' : 'var(--accent-sawah)' }}>
+                    {formatHstLabel(hst)}
                   </span>
                 </div>
 
@@ -969,7 +983,11 @@ export default React.memo(function SawahWidget({
                     {phase.phase} · {phase.reminder}
                   </span>
                   <span className="font-mono-num shrink-0" style={{ color: 'var(--text-muted)' }}>
-                    H-{daysLeft}
+                    {isPraTanam
+                      ? plot.stageOverride === 'pra-tanam'
+                        ? 'Olah Lahan'
+                        : `Tanam H-${daysLeft}`
+                      : `H-${daysLeft}`}
                   </span>
                 </div>
               </button>
@@ -1067,7 +1085,7 @@ export default React.memo(function SawahWidget({
                 <div className="inline-flex items-center gap-1">
                   {plots.map((pl) => {
                     const active = pl.id === sopPlot.id;
-                    const pHst = calculateHST(pl.tanggalTanam);
+                    const pHst = getPlotHst(pl);
                     return (
                       <button
                         key={pl.id}
@@ -1080,7 +1098,7 @@ export default React.memo(function SawahWidget({
                           color: active ? 'var(--accent-sawah)' : 'var(--text-secondary)',
                         }}
                       >
-                        {formatPlotLabel(pl.name)} · {pHst} HST
+                        {formatPlotLabel(pl.name)} · {formatHstLabel(pHst)}
                       </button>
                     );
                   })}
@@ -2653,6 +2671,33 @@ export default React.memo(function SawahWidget({
                   className="bento-inset px-2.5 py-2 text-xs outline-none"
                   required
                 />
+              </label>
+
+              <label className="text-xs flex flex-col gap-1 col-span-2">
+                <span style={{ color: 'var(--text-secondary)' }}>Status Fase Tanam</span>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { id: 'pra-tanam', label: 'Pra-Tanam (Olah Lahan)' },
+                    { id: '', label: 'Otomatis (dari Tanggal Tanam)' },
+                  ].map((opt) => {
+                    const active = (plotForm.stageOverride || '') === opt.id;
+                    return (
+                      <button
+                        key={opt.id || 'auto'}
+                        type="button"
+                        onClick={() => setPlotForm((f) => ({ ...f, stageOverride: opt.id }))}
+                        className="py-1.5 px-2.5 rounded-lg text-[11px] font-semibold border cursor-pointer transition"
+                        style={{
+                          backgroundColor: active ? 'var(--bg-card-elevated)' : 'var(--bg-inset)',
+                          borderColor: active ? (opt.id === 'pra-tanam' ? 'var(--accent-primary)' : 'var(--accent-sawah)') : 'var(--border-subtle)',
+                          color: active ? (opt.id === 'pra-tanam' ? 'var(--accent-primary)' : 'var(--accent-sawah)') : 'var(--text-secondary)',
+                        }}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </label>
 
               <label className="text-xs flex flex-col gap-1">

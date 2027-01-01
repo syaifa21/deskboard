@@ -49,7 +49,18 @@ export function calculateHST(tanggalTanam) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const diffMs = today.getTime() - start.getTime();
-  return Math.max(0, Math.floor(diffMs / (1000 * 60 * 60 * 24)));
+  return Math.floor(diffMs / (1000 * 60 * 60 * 24));
+}
+
+export function getPlotHst(plot) {
+  if (!plot) return 0;
+  if (plot.stageOverride === 'pra-tanam') return -1;
+  return calculateHST(plot.tanggalTanam);
+}
+
+export function formatHstLabel(hst) {
+  if (hst < 0) return 'Pra-Tanam';
+  return `${hst} HST`;
 }
 
 export function getEstimatedHarvestDate(tanggalTanam, targetPanenHST = 110) {
@@ -60,6 +71,16 @@ export function getEstimatedHarvestDate(tanggalTanam, targetPanenHST = 110) {
 }
 
 export function getRicePhaseInfo(hst, targetPanenHST = 115) {
+  if (hst < 0) {
+    const daysToPlant = Math.abs(hst);
+    return {
+      phase: 'Pra-Tanam (Olah Lahan)',
+      reminder: 'Bajak/lumpur rata, perbaiki pematang, siapkan persemaian & bersihkan gulma/keong',
+      nextMilestone: hst === -1 ? 'Mode Pra-Tanam aktif (ubah ke Otomatis saat sudah tanam)' : `Rencana tanam dalam ${daysToPlant} hari lagi`,
+      urgency: hst >= -3 && hst < -1 ? 'action' : 'normal',
+      stageIndex: -1,
+    };
+  }
   if (hst <= 10) {
     return {
       phase: 'Tanam & Adaptasi',
@@ -161,6 +182,14 @@ export function getCurrentMonthKey() {
  */
 export function getHstSopChecklist(hst) {
   const d = Number(hst) || 0;
+  if (d < 0) {
+    return [
+      { id: 'sop-olah-tanah', type: 'pantau', title: 'Olah tanah / Traktor (singkal & rotari)', detail: 'Ratakan lumpur & benamkan jerami sisa musim lalu' },
+      { id: 'sop-pematang', type: 'air', title: 'Perbaiki pematang & saluran air', detail: 'Tambal bocoran & bersihkan parit keliling petak' },
+      { id: 'sop-semai', type: 'pantau', title: 'Persiapan benih & persemaian', detail: 'Seleksi air garam, rendam 24 jam, peram 48 jam' },
+      { id: 'sop-keong-tikus', type: 'semprot', title: 'Cek keong mas, tikus & gulma awal', detail: 'Bersihkan jerami/sarang tikus & pasang umpan' },
+    ];
+  }
   if (d <= 10) {
     return [
       { id: 'sop-air-awal', type: 'air', title: 'Jaga air macak-macak 1–3 cm', detail: 'Cegah keong mas & stres pindah tanam' },

@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'id.my.aligans.deskboard'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "id.my.aligans.deskboard"
+        minSdk 24
+        targetSdk 35
+        versionCode 52
+        versionName "5.0.3"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file("deskboard-release.jks")
+            storePassword "deskboardpass"
+            keyAlias "deskboard"
+            keyPassword "deskboardpass"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+}

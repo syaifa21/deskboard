@@ -1,10 +1,18 @@
-import React, { useState } from 'react';
-import { Target, Plus, Minus, Trash2, X, CheckCircle2, SlidersHorizontal } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Target, Plus, Minus, Trash2, X, CheckCircle2, SlidersHorizontal, Wallet } from 'lucide-react';
 import { formatRupiah, formatNumber } from '../utils/format';
+import { FINANCE_POTS } from '../data/defaultData';
 
 const GOAL_CATEGORIES = ['Finansial', 'Proyek', 'Habit'];
 
-export default React.memo(function GoalsWidget({ goals, setGoals, isNightTheme }) {
+export default React.memo(function GoalsWidget({
+  goals,
+  setGoals,
+  transactions = [],
+  financePots,
+  isNightTheme,
+  compact = false,
+}) {
   const [manageModalOpen, setManageModalOpen] = useState(false);
   const [addFormVisible, setAddFormVisible] = useState(false);
   const [form, setForm] = useState({
@@ -62,12 +70,38 @@ export default React.memo(function GoalsWidget({ goals, setGoals, isNightTheme }
   const getBarColor = (category) => {
     if (isNightTheme) return 'var(--accent-primary)';
     if (category === 'Finansial') return '#10b981';
-    if (category === 'Proyek') return '#38bdf8';
-    return '#f59e0b';
+    if (category === 'Proyek') return 'var(--accent-weather)';
+    return 'var(--accent-primary)';
   };
 
+  // Ringkasan saldo dompet alokasi (Dana Sawah, Tabungan, Darurat) agar ruang kartu seimbang
+  const potSummary = useMemo(() => {
+    const pots = Array.isArray(financePots) && financePots.length > 0 ? financePots : FINANCE_POTS;
+    const bal = {};
+    pots.forEach((p) => { bal[p.id] = 0; });
+    (transactions || []).forEach((t) => {
+      const pid = t.pot || 'operasional';
+      const amt = Number(t.amount) || 0;
+      const isIn = t.type === 'income' || t.type === 'transfer_in';
+      bal[pid] = (bal[pid] || 0) + (isIn ? amt : -amt);
+    });
+    const totalAll = Object.values(bal).reduce((s, v) => s + Math.max(0, v), 0);
+    return pots
+      .filter((p) => p.id !== 'operasional')
+      .slice(0, 3)
+      .map((p) => {
+        const val = bal[p.id] || 0;
+        const pct = totalAll > 0 ? Math.max(0, Math.min(100, Math.round((Math.max(0, val) / totalAll) * 100))) : 0;
+        return { ...p, balance: val, pct };
+      });
+  }, [transactions, financePots]);
+
   return (
-    <section className="bento-card p-4 lg:p-5 flex flex-col justify-between gap-2.5 h-full min-h-[200px] lg:min-h-0 overflow-hidden">
+    <section
+      className={`bento-card flex flex-col justify-start h-full ${
+        compact ? 'p-2.5 sm:p-3 gap-2' : 'p-4 gap-2.5'
+      }`}
+    >
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -104,12 +138,13 @@ export default React.memo(function GoalsWidget({ goals, setGoals, isNightTheme }
       </div>
 
       {/* Clean Glanceable Vertical Progress Stack */}
-      <div className="flex flex-col gap-2.5 my-auto">
+      <div className={`flex flex-col flex-1 justify-between ${compact ? 'gap-2' : 'gap-2.5'}`}>
+        <div className={`flex flex-col ${compact ? 'gap-2' : 'gap-2.5'}`}>
         {goals.slice(0, 4).map((goal) => {
           const pct = Math.min(100, Math.round(((Number(goal.current) || 0) / Math.max(1, Number(goal.target) || 1)) * 100));
           const barColor = getBarColor(goal.category);
           const progressText = goal.isCurrency
-            ? `${formatRupiah(goal.current, true)} / ${formatRupiah(goal.target, true)}`
+            ? `${formatRupiah(goal.current)} / ${formatRupiah(goal.target)}`
             : `${formatNumber(goal.current)} / ${formatNumber(goal.target)} ${goal.unit}`;
 
           return (
@@ -120,7 +155,9 @@ export default React.memo(function GoalsWidget({ goals, setGoals, isNightTheme }
                 setAddFormVisible(false);
                 setManageModalOpen(true);
               }}
-              className="bento-inset px-3.5 py-2.5 text-left flex flex-col gap-1.5 hover:border-[var(--border-strong)] transition cursor-pointer"
+              className={`bento-inset text-left flex flex-col hover:border-[var(--border-strong)] transition cursor-pointer ${
+                compact ? 'px-3 py-1.5 gap-1' : 'px-3.5 py-2.5 gap-1.5'
+              }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold truncate">{goal.title}</span>
@@ -136,17 +173,51 @@ export default React.memo(function GoalsWidget({ goals, setGoals, isNightTheme }
                 />
               </div>
 
-              <div className="flex items-center justify-between text-[10px]">
-                <span className="uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
-                  {goal.category}
-                </span>
-                <span className="font-mono-num" style={{ color: 'var(--text-secondary)' }}>
-                  {progressText}
-                </span>
-              </div>
+              {!compact && (
+                <div className="flex items-center justify-between text-[10px]">
+                  <span className="uppercase tracking-wider" style={{ color: 'var(--text-muted)' }}>
+                    {goal.category}
+                  </span>
+                  <span className={`font-mono-num ${goal.isCurrency ? 'privacy-val' : ''}`} style={{ color: 'var(--text-secondary)' }}>
+                    {progressText}
+                  </span>
+                </div>
+              )}
             </button>
           );
         })}
+        </div>
+
+        {/* Ringkasan Alokasi Dana Sawah, Tabungan & Darurat */}
+        {potSummary.length > 0 && (
+          <div className="bento-inset px-3 py-2.5 flex flex-col gap-1.5">
+            <div className="flex items-center justify-between text-[10px]">
+              <span className="font-semibold uppercase tracking-wider inline-flex items-center gap-1" style={{ color: 'var(--text-secondary)' }}>
+                <Wallet className="w-3 h-3" style={{ color: 'var(--accent-sawah)' }} />
+                Alokasi Dana &amp; Cadangan
+              </span>
+              <span style={{ color: 'var(--text-muted)' }}>Live Dompet</span>
+            </div>
+            <div className="flex flex-col gap-1.5">
+              {potSummary.map((p) => {
+                const c = p.id === 'sawah' ? 'var(--accent-sawah)' : p.id === 'tabungan' ? 'var(--accent-primary)' : 'var(--accent-rent)';
+                return (
+                  <div key={p.id} className="flex flex-col gap-0.5">
+                    <div className="flex items-center justify-between text-[11px] font-mono-num">
+                      <span className="truncate font-sans" style={{ color: 'var(--text-secondary)' }}>{p.label}</span>
+                      <span className="privacy-val font-semibold" style={{ color: p.balance < 0 ? 'var(--accent-danger)' : 'var(--text-primary)' }}>
+                        {formatRupiah(p.balance)}
+                      </span>
+                    </div>
+                    <div className="w-full h-1 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--slider-track)' }}>
+                      <div className="h-full rounded-full" style={{ width: `${p.pct}%`, backgroundColor: c }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ================= POPUP: KELOLA & UPDATE TARGET ================= */}

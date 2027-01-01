@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import {
   Sun,
   Moon,
-  Sparkles,
   Lock,
   Unlock,
   Maximize2,
@@ -13,14 +12,21 @@ import {
   CloudOff,
   Loader2,
   AlertCircle,
-  Palette,
+  Eye,
+  EyeOff,
+  Search,
+  RefreshCw,
+  SunMedium,
+  Sprout,
 } from 'lucide-react';
-import { OLED_COLOR_PRESETS } from '../data/defaultData';
 
 export default function TopBar({
   settings,
   onUpdateSettings,
-  isNightTheme,
+  activeTheme = 'dark',
+  privacyMode = false,
+  onTogglePrivacy,
+  onOpenSearch,
   wakeLock,
   cloudSync,
   onOpenSettings,
@@ -28,8 +34,24 @@ export default function TopBar({
   onInstallPwa,
 }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [colorPickerOpen, setColorPickerOpen] = useState(false);
-  const currentOledColor = settings.oledColor || '#f59e0b';
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleHardRefresh = async () => {
+    setRefreshing(true);
+    try {
+      if ('caches' in window) {
+        const keys = await window.caches.keys();
+        await Promise.all(keys.map((k) => window.caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.update()));
+      }
+    } catch {
+      // ignore
+    }
+    window.location.reload();
+  };
 
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -60,19 +82,28 @@ export default function TopBar({
   };
 
   const themeOptions = [
-    { id: 'auto', label: 'Auto', icon: Sparkles },
-    { id: 'ambient', label: 'Siang', icon: Sun },
-    { id: 'oled-night', label: 'OLED', icon: Moon },
+    { id: 'dark', label: 'Dark', icon: Moon },
+    { id: 'light', label: 'Light', icon: Sun },
+    { id: 'outdoor', label: 'Outdoor', icon: SunMedium },
+    { id: 'earthy', label: 'Earthy', icon: Sprout },
   ];
+  const themeBadgeLabel =
+    activeTheme === 'light'
+      ? 'LIGHT BENTO'
+      : activeTheme === 'outdoor'
+        ? 'OUTDOOR FIELD'
+        : activeTheme === 'earthy'
+          ? 'EARTHY AGRI'
+          : 'TACTICAL DARK';
 
   return (
-    <header className="flex flex-wrap items-center justify-between gap-2 px-1 pb-2.5 shrink-0">
+    <header className="flex flex-wrap items-center justify-between gap-1.5 px-0.5 pb-1.5 shrink-0">
       <div className="flex items-center gap-2.5">
         <div
           className="w-2.5 h-2.5 rounded-full"
           style={{
-            backgroundColor: isNightTheme ? currentOledColor : '#10b981',
-            boxShadow: isNightTheme ? `0 0 10px ${currentOledColor}88` : '0 0 10px rgba(16,185,129,0.5)',
+            backgroundColor: 'var(--accent-sawah)',
+            boxShadow: '0 0 8px rgba(52,168,130,0.4)',
           }}
         />
         <span className="font-display text-xs sm:text-sm font-semibold tracking-[0.14em] uppercase">
@@ -85,7 +116,7 @@ export default function TopBar({
             color: 'var(--text-muted)',
           }}
         >
-          {isNightTheme ? `OLED NIGHT · ${currentOledColor.toUpperCase()}` : 'AMBIENT BENTO · v2'}
+          {themeBadgeLabel}
         </span>
       </div>
 
@@ -95,6 +126,10 @@ export default function TopBar({
           <button
             type="button"
             onClick={() => {
+              if (cloudSync.status === 'locked') {
+                cloudSync.openPin();
+                return;
+              }
               if (cloudSync.status === 'error' && cloudSync.errorMessage) {
                 window.alert(`Detail Error MySQL:\n${cloudSync.errorMessage}`);
               }
@@ -114,14 +149,16 @@ export default function TopBar({
               borderColor:
                 cloudSync.status === 'synced'
                   ? 'var(--accent-sawah)'
-                  : cloudSync.status === 'error'
-                    ? 'var(--accent-danger)'
-                    : 'var(--border-subtle)',
+                  : cloudSync.status === 'offline'
+                    ? 'var(--accent-primary)'
+                    : cloudSync.status === 'error'
+                      ? 'var(--accent-danger)'
+                      : 'var(--border-subtle)',
               backgroundColor: 'var(--bg-card)',
               color:
                 cloudSync.status === 'synced'
                   ? 'var(--accent-sawah)'
-                  : cloudSync.status === 'saving'
+                  : cloudSync.status === 'saving' || cloudSync.status === 'offline'
                     ? 'var(--accent-primary)'
                     : cloudSync.status === 'error'
                       ? 'var(--accent-danger)'
@@ -144,9 +181,13 @@ export default function TopBar({
                   ? 'Menyimpan...'
                   : cloudSync.status === 'connecting'
                     ? 'Menghubungkan...'
-                    : cloudSync.status === 'error'
-                      ? 'DB Error'
-                      : 'Lokal'}
+                    : cloudSync.status === 'offline'
+                      ? cloudSync.pendingCount > 0
+                        ? `Offline (${cloudSync.pendingCount} antre)`
+                        : 'Offline'
+                      : cloudSync.status === 'error'
+                        ? 'DB Error'
+                        : cloudSync.status === 'locked' ? 'Terkunci' : 'Lokal'}
             </span>
           </button>
         )}
@@ -179,9 +220,9 @@ export default function TopBar({
           </span>
         </button>
 
-        {/* Auto-Dim / Night Mode Segmented Switch */}
+        {/* Dark / Light Theme Switch */}
         <div
-          className="inline-flex items-center p-0.5 rounded-full border"
+          className="h-7 inline-flex items-center p-0.5 rounded-full border"
           style={{
             borderColor: 'var(--border-subtle)',
             backgroundColor: 'var(--bg-card)',
@@ -189,13 +230,13 @@ export default function TopBar({
         >
           {themeOptions.map((opt) => {
             const Icon = opt.icon;
-            const selected = settings.themeMode === opt.id;
+            const selected = activeTheme === opt.id;
             return (
               <button
                 key={opt.id}
                 type="button"
                 onClick={() => onUpdateSettings({ themeMode: opt.id })}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium transition cursor-pointer"
+                className="h-6 inline-flex items-center gap-1 px-2.5 rounded-full text-[11px] font-medium transition cursor-pointer"
                 style={{
                   backgroundColor: selected ? 'var(--bg-card-elevated)' : 'transparent',
                   color: selected ? 'var(--accent-primary)' : 'var(--text-muted)',
@@ -209,86 +250,12 @@ export default function TopBar({
           })}
         </div>
 
-        {/* Quick OLED Color Picker Button */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => setColorPickerOpen((v) => !v)}
-            title="Custom Warna OLED"
-            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[11px] font-medium border transition cursor-pointer"
-            style={{
-              borderColor: colorPickerOpen ? currentOledColor : 'var(--border-subtle)',
-              backgroundColor: 'var(--bg-card)',
-              color: 'var(--text-secondary)',
-            }}
-          >
-            <span
-              className="w-3 h-3 rounded-full border border-white/25"
-              style={{ backgroundColor: currentOledColor }}
-            />
-            <Palette className="w-3 h-3 opacity-80" />
-          </button>
-
-          {colorPickerOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-40"
-                onClick={() => setColorPickerOpen(false)}
-              />
-              <div
-                className="bento-card absolute right-0 top-9 z-50 w-56 p-3 flex flex-col gap-2.5 shadow-2xl"
-                style={{ backgroundColor: '#090b10', borderColor: 'var(--border-strong)' }}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold">Warna Aksen OLED</span>
-                  <span className="text-[10px] font-mono-num" style={{ color: 'var(--text-muted)' }}>
-                    {currentOledColor.toUpperCase()}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-6 gap-1.5">
-                  {OLED_COLOR_PRESETS.map((preset) => {
-                    const selected = currentOledColor.toLowerCase() === preset.hex.toLowerCase();
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => {
-                          onUpdateSettings({ oledColor: preset.hex, themeMode: isNightTheme ? settings.themeMode : 'oled-night' });
-                        }}
-                        title={preset.name}
-                        className="w-7 h-7 rounded-full border-2 transition hover:scale-110 cursor-pointer"
-                        style={{
-                          backgroundColor: preset.hex,
-                          borderColor: selected ? '#ffffff' : 'rgba(255,255,255,0.18)',
-                        }}
-                      />
-                    );
-                  })}
-                </div>
-
-                <label className="flex items-center justify-between gap-2 pt-2 border-t text-[11px] cursor-pointer" style={{ borderColor: 'var(--border-subtle)' }}>
-                  <span style={{ color: 'var(--text-secondary)' }}>Pilih Warna Bebas</span>
-                  <input
-                    type="color"
-                    value={currentOledColor}
-                    onChange={(e) => {
-                      onUpdateSettings({ oledColor: e.target.value, themeMode: isNightTheme ? settings.themeMode : 'oled-night' });
-                    }}
-                    className="w-8 h-6 rounded border-0 bg-transparent cursor-pointer"
-                  />
-                </label>
-              </div>
-            </>
-          )}
-        </div>
-
         {/* Install PWA prompt if available */}
         {installPromptEvent && (
           <button
             type="button"
             onClick={onInstallPwa}
-            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium border transition cursor-pointer"
+            className="h-7 inline-flex items-center gap-1 px-2.5 rounded-full text-[11px] font-medium border transition cursor-pointer"
             style={{
               borderColor: 'var(--accent-sawah)',
               color: 'var(--accent-sawah)',
@@ -300,12 +267,63 @@ export default function TopBar({
           </button>
         )}
 
+        {/* Global Search Trigger (Ctrl+K) */}
+        {onOpenSearch && (
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            title="Pencarian global lintas semua data (Ctrl+K)"
+            className="h-7 inline-flex items-center gap-1 px-2.5 rounded-full text-[11px] font-medium border transition opacity-85 hover:opacity-100 cursor-pointer"
+            style={{
+              borderColor: 'var(--border-subtle)',
+              backgroundColor: 'var(--bg-card)',
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <Search className="w-3 h-3" />
+            <span className="hidden md:inline">Cari</span>
+          </button>
+        )}
+
+        {/* Mode Privasi (Sembunyikan Nominal Rp) */}
+        {onTogglePrivacy && (
+          <button
+            type="button"
+            onClick={onTogglePrivacy}
+            title={privacyMode ? 'Tampilkan nominal rupiah' : 'Mode Privasi — sembunyikan nominal rupiah'}
+            className="h-7 w-7 inline-flex items-center justify-center rounded-full border transition hover:opacity-100 opacity-85 cursor-pointer"
+            style={{
+              borderColor: privacyMode ? 'var(--accent-primary)' : 'var(--border-subtle)',
+              backgroundColor: privacyMode ? 'var(--glow-primary)' : 'var(--bg-card)',
+              color: privacyMode ? 'var(--accent-primary)' : 'var(--text-secondary)',
+            }}
+          >
+            {privacyMode ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+          </button>
+        )}
+
+        {/* Hard Refresh / Cek Update (praktis untuk APK & PWA) */}
+        <button
+          type="button"
+          onClick={handleHardRefresh}
+          disabled={refreshing}
+          title="Muat ulang & ambil update terbaru"
+          className="h-7 w-7 inline-flex items-center justify-center rounded-full border transition hover:opacity-100 opacity-85 cursor-pointer"
+          style={{
+            borderColor: 'var(--border-subtle)',
+            backgroundColor: 'var(--bg-card)',
+            color: 'var(--text-secondary)',
+          }}
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+        </button>
+
         {/* Fullscreen toggle */}
         <button
           type="button"
           onClick={toggleFullscreen}
           title={isFullscreen ? 'Keluar Fullscreen' : 'Fullscreen (Mode Tablet / Monitor Meja)'}
-          className="p-1.5 rounded-full border transition hover:opacity-100 opacity-80 cursor-pointer"
+          className="h-7 w-7 inline-flex items-center justify-center rounded-full border transition hover:opacity-100 opacity-80 cursor-pointer"
           style={{
             borderColor: 'var(--border-subtle)',
             backgroundColor: 'var(--bg-card)',
@@ -320,7 +338,7 @@ export default function TopBar({
           type="button"
           onClick={onOpenSettings}
           title="Pengaturan Auto-Dim, Satuan Sawah & Backup"
-          className="p-1.5 rounded-full border transition hover:opacity-100 opacity-80 cursor-pointer"
+          className="h-7 w-7 inline-flex items-center justify-center rounded-full border transition hover:opacity-100 opacity-80 cursor-pointer"
           style={{
             borderColor: 'var(--border-subtle)',
             backgroundColor: 'var(--bg-card)',

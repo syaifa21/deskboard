@@ -1,5 +1,11 @@
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  RewriteCond %{HTTP:X-Deskboard-Pin} .
+  RewriteRule .* - [E=HTTP_X_DESKBOARD_PIN:%{HTTP:X-Deskboard-Pin}]
+  # Blokir akses publik langsung ke folder materi AI, file tersembunyi, dan script PHP di folder upload
+  RewriteRule ^api/knowledge/ - [F,L]
+  RewriteRule ^api/uploads/.*\.(php|phtml|php\d)$ - [F,L,NC]
+  RewriteRule (^|/)\.(?!well-known) - [F,L]
   RewriteRule ^api/ - [L]
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteCond %{REQUEST_FILENAME} !-d

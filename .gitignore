@@ -6,3 +6,12 @@ public/api/config.php
 .env.local
 *.log
 .DS_Store
+android-apk/.gradle/
+android-apk/build/
+android-apk/app/build/
+*.apk
+deskboard-stable-backup-*.zip
+public/api/knowledge/.ai_index_cache.json
+public/api/knowledge/web_*.txt
+public/api/uploads/
+public/api/.schema_ok_*

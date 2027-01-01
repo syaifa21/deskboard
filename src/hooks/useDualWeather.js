@@ -1,21 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
+import { DEFAULT_WEATHER_LOCATIONS } from '../data/defaultData';
 
-export const WEATHER_LOCATIONS = [
-  {
-    id: 'kuningan',
-    name: 'Kuningan',
-    role: 'Meja Kerja',
-    lat: -6.9766,
-    lon: 108.4831,
-  },
-  {
-    id: 'indramayu',
-    name: 'Indramayu',
-    role: 'Area Sawah',
-    lat: -6.3276,
-    lon: 108.3249,
-  },
-];
+export const WEATHER_LOCATIONS = DEFAULT_WEATHER_LOCATIONS;
 
 const CACHE_KEY = 'deskboard_v1_weather_cache';
 
@@ -31,9 +17,11 @@ export function describeWmoCode(code) {
 }
 
 async function fetchLocationWeather(loc) {
+  const lat = Number(loc.lat);
+  const lon = Number(loc.lon);
   const params = new URLSearchParams({
-    latitude: String(loc.lat),
-    longitude: String(loc.lon),
+    latitude: String(lat),
+    longitude: String(lon),
     current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,is_day',
     hourly: 'precipitation_probability,temperature_2m,weather_code',
     daily: 'temperature_2m_max,temperature_2m_min,precipitation_probability_max',
@@ -63,6 +51,8 @@ async function fetchLocationWeather(loc) {
 
   return {
     ...loc,
+    lat,
+    lon,
     temp: Math.round(data.current?.temperature_2m ?? 0),
     feelsLike: Math.round(data.current?.apparent_temperature ?? 0),
     humidity: Math.round(data.current?.relative_humidity_2m ?? 0),
@@ -78,7 +68,22 @@ async function fetchLocationWeather(loc) {
   };
 }
 
-export function useDualWeather() {
+export function useDualWeather(customLocations) {
+  const activeLocations = useMemo(() => {
+    if (Array.isArray(customLocations) && customLocations.length >= 2) {
+      return customLocations.slice(0, 2).map((loc, i) => ({
+        id: loc.id || `loc-${i + 1}`,
+        name: loc.name || DEFAULT_WEATHER_LOCATIONS[i].name,
+        role: loc.role || DEFAULT_WEATHER_LOCATIONS[i].role,
+        lat: Number.isFinite(Number(loc.lat)) ? Number(loc.lat) : DEFAULT_WEATHER_LOCATIONS[i].lat,
+        lon: Number.isFinite(Number(loc.lon)) ? Number(loc.lon) : DEFAULT_WEATHER_LOCATIONS[i].lon,
+      }));
+    }
+    return DEFAULT_WEATHER_LOCATIONS;
+  }, [customLocations]);
+
+  const coordSignature = activeLocations.map((l) => `${l.id}:${l.lat.toFixed(4)},${l.lon.toFixed(4)}`).join('|');
+
   const [weatherMap, setWeatherMap] = useState(() => {
     try {
       const cached = window.localStorage.getItem(CACHE_KEY);
@@ -96,7 +101,7 @@ export function useDualWeather() {
     setLoading(true);
     setError(null);
     try {
-      const results = await Promise.all(WEATHER_LOCATIONS.map(fetchLocationWeather));
+      const results = await Promise.all(activeLocations.map(fetchLocationWeather));
       const nextMap = {};
       results.forEach((item) => {
         nextMap[item.id] = item;
@@ -113,16 +118,19 @@ export function useDualWeather() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [coordSignature]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     refresh();
-    const timer = setInterval(refresh, 15 * 60 * 1000); // every 15 minutes
+    const timer = setInterval(refresh, 15 * 60 * 1000);
     return () => clearInterval(timer);
   }, [refresh]);
 
   return {
-    locations: WEATHER_LOCATIONS.map((loc) => weatherMap[loc.id] || loc),
+    locations: activeLocations.map((loc) => ({
+      ...(weatherMap[loc.id] || {}),
+      ...loc,
+    })),
     loading,
     error,
     lastSynced,

@@ -4,9 +4,12 @@ export const SAWAH_CATEGORIES = [
   { id: 'bibit', label: 'Bibit / Benih' },
   { id: 'pupuk', label: 'Pupuk' },
   { id: 'obat', label: 'Obat / Pestisida' },
-  { id: 'upah', label: 'Upah / Buruh' },
+  { id: 'upah', label: 'Upah / Tandur / Matun' },
+  { id: 'drone', label: 'Jasa Semprot / Drone' },
   { id: 'traktor', label: 'Traktor / Olah Lahan' },
-  { id: 'lainnya', label: 'Lainnya / Irigasi' },
+  { id: 'irigasi', label: 'Irigasi / Pompa' },
+  { id: 'panen', label: 'Panen / Combine / Bawon' },
+  { id: 'lainnya', label: 'Lainnya / Custom' },
 ];
 
 export const FINANCE_POTS = [
@@ -25,21 +28,48 @@ export const OLED_COLOR_PRESETS = [
   { id: 'mono', name: 'Putih Redup', hex: '#e4e4e7' },
 ];
 
+export const DEFAULT_WEATHER_LOCATIONS = [
+  {
+    id: 'loc-1',
+    name: 'Kuningan',
+    role: 'Meja Kerja',
+    lat: -6.9766,
+    lon: 108.4831,
+  },
+  {
+    id: 'loc-2',
+    name: 'Indramayu',
+    role: 'Area Sawah',
+    lat: -6.3276,
+    lon: 108.3249,
+  },
+];
+
 export const DEFAULT_SETTINGS = {
-  themeMode: 'auto', // 'auto' | 'ambient' | 'oled-night'
-  oledColor: '#f59e0b',
-  nightStartHour: 21,
-  nightEndHour: 5,
-  nightDimLevel: 88, // 55 - 100%
+  themeMode: 'dark', // 'dark' | 'light'
   wakeLockPreferred: true,
   clock24h: true,
   showSeconds: true,
+  idleStandbyMinutes: 3, // 0 = mati
+  prayerChimeEnabled: false,
   bataPerBau: 500, // 1 bau = 500 bata (standar Kuningan/Indramayu)
   m2PerBata: 14, // 1 bata = 14 m² -> 1 bau = 7.000 m²
+  weatherLocations: DEFAULT_WEATHER_LOCATIONS,
+  musicPresets: [],
 };
 
 export function createInitialSawahData() {
+  const defaultSeasonId = 'mt-2026-1';
   return {
+    activeSeasonId: defaultSeasonId,
+    seasons: [
+      {
+        id: defaultSeasonId,
+        name: 'MT 1 2026 (Rendeng)',
+        startDate: getOffsetIsoDate(44),
+        note: 'Musim tanam aktif saat ini',
+      },
+    ],
     plots: [
       {
         id: 'plot-milik-1',
@@ -75,6 +105,7 @@ export function createInitialSawahData() {
     expenses: [
       {
         id: 'exp-1',
+        seasonId: defaultSeasonId,
         plotId: 'plot-milik-1',
         category: 'traktor',
         note: 'Bajak & garu 1 bau',
@@ -83,6 +114,7 @@ export function createInitialSawahData() {
       },
       {
         id: 'exp-2',
+        seasonId: defaultSeasonId,
         plotId: 'plot-milik-1',
         category: 'bibit',
         note: 'Benih Inpari 32 (25 kg) + semai',
@@ -91,6 +123,7 @@ export function createInitialSawahData() {
       },
       {
         id: 'exp-3',
+        seasonId: defaultSeasonId,
         plotId: 'plot-milik-1',
         category: 'upah',
         note: 'Tanam (tandur) & cabut benih',
@@ -99,6 +132,7 @@ export function createInitialSawahData() {
       },
       {
         id: 'exp-4',
+        seasonId: defaultSeasonId,
         plotId: 'plot-milik-1',
         category: 'pupuk',
         note: 'Urea + Phonska tahap I & II',
@@ -107,6 +141,7 @@ export function createInitialSawahData() {
       },
       {
         id: 'exp-5',
+        seasonId: defaultSeasonId,
         plotId: 'plot-milik-1',
         category: 'obat',
         note: 'Fungisida & insektisida wereng',
@@ -115,6 +150,7 @@ export function createInitialSawahData() {
       },
       {
         id: 'exp-6',
+        seasonId: defaultSeasonId,
         plotId: 'plot-sewa-1',
         category: 'traktor',
         note: 'Olah lahan traktor 350 bata',
@@ -123,6 +159,7 @@ export function createInitialSawahData() {
       },
       {
         id: 'exp-7',
+        seasonId: defaultSeasonId,
         plotId: 'plot-sewa-1',
         category: 'bibit',
         note: 'Benih Ciherang 20 kg',
@@ -131,6 +168,7 @@ export function createInitialSawahData() {
       },
       {
         id: 'exp-8',
+        seasonId: defaultSeasonId,
         plotId: 'plot-sewa-1',
         category: 'upah',
         note: 'Upah tanam & matun awal',
@@ -139,6 +177,7 @@ export function createInitialSawahData() {
       },
       {
         id: 'exp-9',
+        seasonId: defaultSeasonId,
         plotId: 'plot-sewa-1',
         category: 'pupuk',
         note: 'Pupuk dasar NPK & Urea',
@@ -146,6 +185,9 @@ export function createInitialSawahData() {
         date: getOffsetIsoDate(12),
       },
     ],
+    harvests: [],
+    logs: [],
+    kasbon: [],
   };
 }
 

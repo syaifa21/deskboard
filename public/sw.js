@@ -1,4 +1,4 @@
-const CACHE_NAME = 'deskboard-v2.6';
+const CACHE_NAME = 'deskboard-v5.7.4';
 const APP_SHELL = [
   './',
   './index.html',

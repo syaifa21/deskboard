@@ -37,6 +37,7 @@ export default React.memo(function AgendaMemoWidget({
   setPlannerData,
   plots = [],
   isNightTheme,
+  compact = false,
 }) {
   const events = plannerData?.events || [];
   const todos = plannerData?.todos || [];
@@ -67,6 +68,7 @@ export default React.memo(function AgendaMemoWidget({
     title: '',
     priority: 'normal',
     dueDate: '',
+    repeatDays: 0,
   });
 
   // Memo state
@@ -155,7 +157,17 @@ export default React.memo(function AgendaMemoWidget({
   const toggleTodo = (id) => {
     setPlannerData((prev) => ({
       ...prev,
-      todos: (prev.todos || []).map((t) => (t.id === id ? { ...t, done: !t.done } : t)),
+      todos: (prev.todos || []).map((t) => {
+        if (t.id !== id) return t;
+        const repeat = Number(t.repeatDays) || 0;
+        if (repeat > 0 && !t.done) {
+          const base = t.dueDate && t.dueDate > todayIso ? t.dueDate : todayIso;
+          const d = new Date(`${base}T00:00:00`);
+          d.setDate(d.getDate() + repeat);
+          return { ...t, done: false, dueDate: toIsoLocal(d) };
+        }
+        return { ...t, done: !t.done };
+      }),
     }));
   };
 
@@ -168,12 +180,13 @@ export default React.memo(function AgendaMemoWidget({
       done: false,
       priority: todoForm.priority,
       dueDate: todoForm.dueDate || '',
+      repeatDays: Number(todoForm.repeatDays) || 0,
     };
     setPlannerData((prev) => ({
       ...prev,
       todos: [item, ...(prev.todos || [])],
     }));
-    setTodoForm({ title: '', priority: 'normal', dueDate: '' });
+    setTodoForm({ title: '', priority: 'normal', dueDate: '', repeatDays: 0 });
   };
 
   const deleteTodo = (id) => {
@@ -297,16 +310,20 @@ export default React.memo(function AgendaMemoWidget({
 
   const getCategoryColor = (cat) => {
     if (isNightTheme) return 'var(--accent-primary)';
-    if (cat === 'sawah') return '#10b981';
-    if (cat === 'penting') return '#f43f5e';
-    if (cat === 'kerja') return '#38bdf8';
-    return '#a1a1aa';
+    if (cat === 'sawah') return 'var(--accent-sawah)';
+    if (cat === 'penting') return 'var(--accent-danger)';
+    if (cat === 'kerja') return 'var(--accent-weather)';
+    return 'var(--text-muted)';
   };
 
   const selectedDayEvents = eventsByDate[selectedDate] || [];
 
   return (
-    <section className="bento-card p-4 lg:p-5 flex flex-col justify-between gap-2.5 h-full min-h-[200px] lg:min-h-0 overflow-hidden">
+    <section
+      className={`bento-card flex flex-col justify-start h-full ${
+        compact ? 'p-2.5 sm:p-3 gap-2' : 'p-4 gap-2.5'
+      }`}
+    >
       {/* Compact Header */}
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
@@ -390,7 +407,7 @@ export default React.memo(function AgendaMemoWidget({
             Semua task beres! Ketuk untuk tambah to-do
           </button>
         ) : (
-          activeTodos.slice(0, 3).map((todo) => (
+          activeTodos.slice(0, compact ? 2 : 3).map((todo) => (
             <div
               key={todo.id}
               className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border"
@@ -722,6 +739,18 @@ export default React.memo(function AgendaMemoWidget({
                     onChange={(e) => setTodoForm((f) => ({ ...f, dueDate: e.target.value }))}
                     className="bento-card px-2.5 py-2 text-xs font-mono-num outline-none"
                   />
+                  <select
+                    value={todoForm.repeatDays}
+                    onChange={(e) => setTodoForm((f) => ({ ...f, repeatDays: Number(e.target.value) }))}
+                    className="bento-card px-2.5 py-2 text-xs outline-none"
+                    title="Ulangi otomatis setelah dicentang"
+                  >
+                    <option value={0}>Sekali</option>
+                    <option value={1}>Tiap hari</option>
+                    <option value={3}>Tiap 3 hari</option>
+                    <option value={7}>Tiap minggu</option>
+                    <option value={30}>Tiap bulan</option>
+                  </select>
                   <button
                     type="submit"
                     className="px-3.5 py-2 rounded-lg text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
@@ -810,7 +839,7 @@ export default React.memo(function AgendaMemoWidget({
                                 <span style={{ color: 'var(--accent-primary)' }}>Prioritas Tinggi</span>
                               )}
                               {todo.dueDate && (
-                                <span className="font-mono-num">Target: {formatShortDate(todo.dueDate)}</span>
+                                <><span className="font-mono-num">Target: {formatShortDate(todo.dueDate)}</span>{Number(todo.repeatDays) > 0 && <span> · ↻ {todo.repeatDays} hari</span>}</>
                               )}
                             </div>
                           </div>

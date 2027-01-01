@@ -1,0 +1,275 @@
+=== PANDUAN LENGKAP PERAWATAN PADI DARI AWAL HINGGA PANEN ===
+Sumber: Panduan Terpadu Pola Tanam, AWD, Pupuk Berimbang (Permentan 40/2007, BWD, PUTS), Pengendalian OPT (PHT & Ambang Ekonomi), K3 Pestisida, Pascapanen GKP->GKG, dan Peralatan Wajib.
+
+[BAGIAN 1: LINI MASA PERAWATAN PADI TERPADU (HST)]
+Siklus panen padi umumnya 100-120 HST (atau 135-145 HST pada varietas umur dalam). Tiga fase utama: Vegetatif/Anakan Aktif (11-35 HST), Primordia/Bunting (36-55 HST), dan Berbunga/Pengisian Bulir (56-90 HST), lalu pengeringan & panen (90-120+ HST).
+
+1. Pratanam & Semai (-21 s.d. 0 HST):
+   - Air (AWD): Olah tanah tergenang 2-5 cm selama 2-7 hari; bedeng semai kondisi macak-macak.
+   - Pupuk: Pupuk kandang 2 ton/ha atau kompos setara 5 ton jerami segar/ha di lahan; 3-4 kg/m2 di bedeng semai.
+   - Gulma & OPT: Pagar plastik semai tinggi 70 cm (cegah tikus & ayam); pantau wereng & penggerek tiap 2-3 hari.
+   - Alat: Traktor/bajak, garu, cangkul, ember uji garam & telur bebek, terpal/dapog.
+
+2. Tanam & Adaptasi (0-10 HST):
+   - Air: Tanam kondisi macak-macak; genangi 2-5 cm selama 3-5 hari untuk adaptasi.
+   - Pupuk: Pupuk dasar (7-14 HST): seluruh P & K + sebagian N (atau NPK awal).
+   - Gulma & OPT: Sulam bibit mati (5-7 HST); herbisida pra-tumbuh (3-5 HST atau 7-14 HST); cegah keong mas.
+   - Alat: Caplak/seeder atau rice transplanter, pipa pantau AWD, knapsack sprayer.
+
+3. Anakan Aktif / Vegetatif (11-35 HST):
+   - Air (AWD): Isi ulang air 3-5 cm jika air dalam pipa pantau turun ke -15 cm di bawah tanah (genangi 2-3 cm saat penyiangan landak).
+   - Pupuk: Mulai ukur BWD umur 21-28 HST tiap 7-10 hari; tambah Urea sesuai skor BWD.
+   - Gulma & OPT: MASA KRITIS GULMA (15-45 HST) - siangi 2-3 kali dengan landak (rotary weeder) atau herbisida selektif; pantau penggerek batang & wereng coklat.
+   - Alat: BWD, landak (rotary weeder), sprayer, jaring serangga, APD lengkap.
+
+4. Primordia / Bunting (36-55 HST):
+   - Air: Sesuaikan air agar TIDAK stres kekeringan pada fase kritis bunting.
+   - Pupuk: Susulan N terakhir berdasar BWD (hingga 50 HST); lengkapi Kalium (K) sesuai anjuran.
+   - OPT: Pantau hawar daun bakteri (kresek/HDB), blas, hawar pelepah, dan wereng batang coklat (WBC).
+   - Alat: BWD, sprayer, APD lengkap.
+
+5. Berbunga & Pengisian Bulir (56-90 HST):
+   - Air: Saat matang susu jaga genangan 5-7 cm; umur 65-85 HST lanjut AWD batas -10 s.d. -15 cm.
+   - Pupuk: Tambahan pupuk daun atau unsur K jika diperlukan pada fase pengisian bulir.
+   - OPT: Kendalikan walang sangit (fase matang susu), blas leher malai, dan tikus.
+   - Alat: Sprayer, perangkap walang sangit / TBS tikus, APD lengkap.
+
+6. Pematangan & Panen (90-120+ HST):
+   - Air: Keringkan total 10-12 hari sebelum panen agar gabah matang seragam.
+   - Pupuk: Tidak ada pemupukan.
+   - Panen: Tepat saat 90-100% gabah kuning keras (Kadar Air 22-25%; 30-40 hari pascabunga).
+   - Alat: Sabit bergerigi + thresher atau combine harvester, terpal, alat pengering.
+
+[BAGIAN 2: VARIETAS, BENIH & PERSEMAIAN]
+Syarat tumbuh optimal: curah hujan 1.500-2.500 mm/tahun, suhu 25-32 C, tanah aluvial/latosol pH 5,5-7,5. Rotasi varietas antarmusim dianjurkan.
+- Varietas irigasi populer: Ciherang, Mekongga, Inpari 32 (turunan Ciherang, umur 120 hari, tinggi 97 cm, potensi 8,42 ton/ha hingga demplot 10 ton/ha), Inpari 42, Inpari 48, Inpari 49 Jembar.
+- Tahan Wereng Batang Coklat (WBC): Memberamo, Cigeulis, Ciapus.
+- Tahan Hawar Daun Bakteri (HDB): Code, Angke.
+- Tahan Virus Tungro: Tukad Petanu, Tukad Balian, Kalimas, Bondoyudo.
+- Perlakuan benih:
+  1) Patahkan dormansi (bila perlu): oven 50 C selama 2-3 hari, atau 50 C 2 hari + rendam air 2 hari.
+  2) Seleksi benih bernas: wadah air (2x volume benih), larutan ZA, atau larutan garam 3% (indikator telur bebek mentah mengapung berbaring). Buang benih mengapung (hampa), bilas benih tenggelam.
+  3) Rendam 24 jam, tiriskan & peram karung basah/daun pisang 24-48 jam hingga muncul calon akar putih ~1 mm.
+  4) Persemaian basah: lebar bedeng 1,5 m, luas 500 m2/ha (50 m2 per 10 are), pupuk kandang 3-4 kg/m2, pagar plastik 70 cm, benih 25-30 kg/ha, pindah tanam umur 18-21 HSS.
+  5) Kotak dapog (transplanter): ukuran 58x17x2-2,5 cm, tanah:kompos 4:1 atau 2:1 (+ NPK 3 g/dapog), tebal 1-2 cm, benih 60-70 g/dapog (~13 kg/ha), pindah umur 15-20 HSS (tinggi 20 cm, 3,5-4 daun). Sistem SRI pindah umur 5-15 HSS.
+
+[BAGIAN 3: POLA TANAM & POPULASI RUMPUN PER HEKTARE]
+Rumus populasi/ha = (10.000 / (lebar 1 unit pola (m) * jarak dalam baris (m))) * jumlah baris per unit.
+- Tegel 25x25 cm: 160.000 rumpun/ha (16/m2), 2-3 bibit (18-21 HSS).
+- Tegel Rapat 20x20 cm: 250.000/ha (+56,25%) -> DIANJURKAN DIHINDARI karena lembab & sirkulasi udara buruk.
+- Jajar Legowo 2:1 (25 x 12,5 x 50 cm): 213.300-213.333 rumpun/ha (+33,31%), 1-2 bibit (1 utk hibrida). Paling seimbang untuk gabah bernas & mutu benih.
+- Jajar Legowo 2:1 Rapat (20 x 10 x 40 cm): 330.000-333.333/ha (+106-108%), lahan produktivitas tinggi.
+- Jajar Legowo 4:1 Tipe 1 (25 x 12,5 x 50 cm): 256.000 rumpun/ha (+60%), 4 baris disisipi semua, cocok tanah kurang subur.
+- Jajar Legowo 4:1 Tipe 1 Rapat (20 x 10 x 40 cm): 400.000/ha (+150%).
+- Jajar Legowo 4:1 Tipe 2 (25 x 12,5 x 50 cm): 192.000 rumpun/ha (+20-20,44%), hanya jalur tepi 1 & 4 yang disisipi.
+- SRI (25x25 s.d. 40x40 cm): 62.500-160.000/ha, 1 bibit muda (5-15 HSS) akar bentuk L kedalaman 2-3 cm (uji Ciherang 30x30 cm capai 9,90 ton/ha).
+- Tabela (benih langsung): kebutuhan benih 15-25 kg/ha, hemat tenaga semai tapi gulma tumbuh bersamaan.
+Tanam bibit tegak kedalaman leher akar 1-3 cm, tanah macak-macak. Sulam umur 5-7 HST.
+
+[BAGIAN 4: PENGAIRAN HEMAT AIR AWD (ALTERNATE WETTING AND DRYING)]
+AWD menghemat air irigasi 15-35% (Kementan ~20%, model embung hingga 25-70%), menekan emisi metana 38-50%, memperbaiki aerasi akar, & menekan penggerek batang.
+Pipa Pantau AWD (Pani Pipe): paralon diameter 5 inci (12,5-15 cm), panjang 35-40 cm. Bagian bawah 20-25 cm dilubangi 5 mm jarak 2x2 cm (+ kain kasa). Ditanam menyisakan 10-15 cm di atas tanah.
+- Bibir atas pipa: +10 s.d. +15 cm di atas tanah.
+- Batas genangan maksimum: +3 s.d. +5 cm di atas tanah (saat isi ulang atau 3-5 hari awal tanam).
+- Permukaan tanah: 0 cm.
+- AMBANG PENGISIAN ULANG: -15 cm di bawah tanah -> SEGERA alirkan air hingga +3 s.d. +5 cm!
+- Masa kritis: saat penyiangan landak jaga air 2-3 cm; saat pemupukan/herbisida pra-tumbuh jaga basah; saat bunting & matang susu JANGAN kekeringan (matang susu genangi 5-7 cm); umur 65-85 HST lanjut AWD -10 s.d. -15 cm; KERINGKAN TOTAL 10-12 hari sebelum panen.
+
+[BAGIAN 5: PEMUPUKAN BERIMBANG, BWD & PUTS (PERMENTAN 40/2007)]
+Serapan hara per 1 ton gabah: 17,5 kg N (~39 kg Urea), 3 kg P (~9 kg SP-36), 17 kg K (~34 kg KCl).
+Urea berlebihan membuat batang lemah mudah rebah & memicu blas, kresek/HDB, hama putih palsu, & penggerek batang.
+Kebutuhan Urea umum: lahan <5 ton/ha = 200 kg/ha; lahan 5-6 ton/ha = 250-300 kg/ha.
+Bagan Warna Daun (BWD): ukur mulai 21-28 HST tiap 7-10 hari sampai 50 HST. Ambil 10 rumpun acak, daun termuda terbuka penuh, bandingkan di bawah bayangan tubuh (hindari matahari langsung):
+- Skala 2 (Hijau Kekuningan/Pucat): Kurang N nyata -> SEGERA beri Urea.
+- Skala 3 (Hijau Muda - Ambang Kritis): Mulai kritis N -> BERIKAN Urea jika rata-rata <= 3.
+- Skala 3,5: Peralihan/Cukup -> pantau ulang 7 hari kemudian.
+- Skala 4 (Hijau Sedang/Optimal): Cukup N -> TIDAK perlu tambah Urea.
+- Skala 5-6 (Hijau Tua Pekat): Kelebihan N -> HENTIKAN Urea! Waspadai rebah, blas, & kresek.
+
+Tiga Skema Pemupukan per Hektare (konversi ke 1 bau 7.000 m2 = kalikan 0,7; per 100 bata = kalikan 0,14):
+- Skema A (Pupuk Tunggal - Acuan Kementan):
+  Olah tanah: pupuk kandang 2 ton/ha atau kompos jerami 5 ton/ha.
+  Dasar (7-14 HST): Urea 50-100 kg + SP-36 100 kg (100%) + KCl 50-75 kg/ha.
+  Susulan I (21-35 HST): Urea 75-100 kg/ha (sesuai BWD).
+  Susulan II (36-50 HST): Urea 50-75 kg/ha (sesuai BWD) + pupuk daun/K saat isi bulir bila perlu.
+- Skema B (NPK 15-15-15 + Urea):
+  Dasar (7-14 HST): NPK 150-200 kg + Urea 50-75 kg/ha.
+  Susulan I (21-35 HST): NPK 100 kg + Urea 75-100 kg/ha (sesuai BWD).
+  Susulan II (36-50 HST): Urea 50-75 kg/ha (sesuai BWD) + pupuk daun/K bila perlu.
+- Skema C (NPK 12-12-17+2MgO + Urea):
+  Dasar (7-14 HST): NPK 150-200 kg + Urea 50-75 kg/ha.
+  Susulan I (21-35 HST): NPK 100 kg + Urea 75-100 kg/ha (sesuai BWD).
+  Susulan II (36-50 HST): Urea 50-75 kg/ha (sesuai BWD).
+
+[BAGIAN 6: PENGENDALIAN GULMA (KRITIS 15-45 HST) & MATRIKS OPT + AMBANG EKONOMI]
+Rumus Ambang Ekonomi: AE = Biaya Pengendalian (Rp/ha) / (Harga Gabah (Rp/kg) * Kehilangan Hasil per satuan hama). Jangan semprot sebelum melewati AE agar tidak memboroskan biaya & membunuh musuh alami (laba-laba, cocopet, kumbang koksi).
+- Gulma: kombinasi landak 2-3x sejak 10-15 HST + herbisida selektif kondisi macak-macak.
+  * Herbisida pra-tumbuh (3-5 HST / pascaolah tanah): tiobenkarb + 2,4-D isobutil ester (Saturn-D), pendimetalin 330 g/l (Prowl 330 EC, 1-1,5 L/ha), butaklor 600 g/l (Spenoc 600 EC), simetilin (Luxinum 750 EC), metil bensulfuron + pretilaklor (Presulor 20/280 OD).
+  * Herbisida pra/purna tumbuh (7-14 HST): 2,4-D dimetilamina, Ally 20 WG, Broadplus 77 WP, Ultron 25/18 WP, Basagran 460 SL (daun lebar & teki), Tetris 75 EC (rumput & teki), Serendy 28 WP + Nugrass. Musim hujan tambahkan perekat/perata (2-etil heksil sulfosuksinat atau metil oleat).
+- Penggerek Batang (Sundep di vegetatif, Beluk malai putih hampa):
+  AE: 1 kelompok telur/m2 atau 5-10% tunas mati; 2 ngengat/m2; 5 massa telur/100 m2 di semai.
+  Bahan aktif: Karbofuran, bensultap, bisultap, karbosulfan, dimehipo, amitraz, fipronil. Contoh: Belt Expert (150-300 ml/ha), Regent 0,3 GR / 50 SC.
+  Hayati/Teknis: Beauveria bassiana, Metarhizium anisopliae, Trichoderma asperellum; pungut telur di semai; hindari N berlebih; AWD.
+- Wereng Batang Coklat (WBC - hopperburn melingkar):
+  AE: 1 imago/tunas atau 10 nimfa/rumpun (vegetatif); 5 imago/rumpun (generatif).
+  Bahan aktif: Amitraz, buprofezin, karbofuran, imidakloprid, metolkarb. Contoh: Confidor Extra (150-200 ml/ha).
+  Hayati/Teknis: Varietas tahan (Memberamo, Cigeulis, Ciapus); Jajar Legowo; lindungi laba-laba & cocopet; Beauveria bassiana.
+- Wereng Hijau & Virus Tungro (daun kuning-oranye dari ujung, kerdil seperti kipas):
+  AE: 10 dewasa per 4 ayunan jaring (atau 1 nimfa/tunas bila ada sumber tungro).
+  Catatan: Virus tungro TIDAK bisa disembuhkan pestisida; kendalikan vektor wereng hijau (buprofezin, imidakloprid, tiametoksam, MIPC, karbofuran) sejak semai + tanam serempak + cabut rumpun sakit + refugia.
+- Walang Sangit (menghisap bulir matang susu, beras kapur/hampa):
+  AE: 2 ekor/m2 pada fase matang susu. Konsultasikan POPT sebelum semprot fase berbunga; tanam serempak, bersihkan gulma pematang, pasang umpan bangkai di tepi sawah.
+- Hawar Daun Bakteri (HDB / Kresek - Xanthomonas oryzae):
+  AE: muncul bercak abu-abu tepi daun di daerah endemis.
+  Bahan aktif: Tembaga hidroksida 77% (Maxxcide 77 WP), Besun Elite 300 SC. Teknis: varietas tahan (Code, Angke), NPK berimbang (hindari Urea berlebih), AWD.
+- Blas & Hawar Pelepah / Busuk Leher Malai (jamur):
+  AE: muncul bercak awal daun atau fase bunting/jelang keluar malai.
+  Bahan aktif: Azoksistrobin 250 g/l (Azostar 250 SC), difenokonazol + azoksistrobin (DebeStar 200/260 SC), mefentriflukonazol 400 g/l (Cevya 400 SC), Nativo (150-225 g/ha), Folicur (250-500 g/ha), Seltima 100 CS. Hayati: Trichoderma sp., cukupi Kalium (K), batasi Urea, Legowo.
+- Keong Mas (memotong bibit 1-14 HST):
+  Moluskisida: Fentin asetat 60% (Harber 60 WP) atau nabati ekstrak pinang/limbah teh/tembakau; umpan daun pepaya/talas/singkong/kulit nangka; predator bebek.
+- Tikus Sawah:
+  Rodentisida: Selontra (BASF) atau pengasapan lubang; gropyokan massal, Trap Barrier System (TBS), pagar plastik semai 70 cm.
+
+[BAGIAN 7: PROTOKOL K3 APLIKASI PESTISIDA]
+1. APD lengkap wajib mutlak: baju lengan panjang, celana panjang, bot karet, sarung tangan karet (bukan kain), topi lebar, masker respirator kimia (masker medis biasa tidak cukup).
+2. Semprot sambil berjalan mundur / searah angin, jangan pernah melawan angin.
+3. Dilarang makan, minum, merokok, atau menyentuh wajah sebelum cuci tangan dengan sabun.
+4. Lepas pakaian kerja di luar rumah, mandi keramas, cuci pakaian kerja terpisah.
+5. Jika kena kulit, bilas air mengalir & sabun tanpa digosok keras; segera ke medis bila ada gejala keracunan.
+
+[BAGIAN 8: PANEN, PASCAPANEN & RUMUS SUSUT GKP KE GKG]
+Panen saat 90-100% gabah kuning keras (30-40 hari setelah berbunga merata, kadar air 22-25%).
+Cara manual: sabit bergerigi tinggi 30-40 cm dari tanah, rontokkan power/pedal thresher maksimal 2 hari pascapotong. Combine harvester menekan susut panen hingga < 2-3% (kajian ULM 1,31%).
+Penjemuran GKP: lantai jemur/terpal tebal hamparan 5-7 cm, dibalik tiap 2 jam (atau dryer 50 C konsumsi / 42 C benih) hingga kadar air simpan < 13-14%.
+RUMUS KONVERSI GKP KE GKG:
+W_GKG = W_GKP * (100 - KA_GKP) / (100 - KA_GKG)
+Contoh: 1.000 kg GKP berkadar air 24% dikeringkan ke KA 14% -> 1.000 * (100-24)/(100-14) = 883,7 kg GKG (susut air 11,6%).
+
+[BAGIAN 9: PERALATAN WAJIB BUDIDAYA PADI]
+- Olah Lahan & Semai: Traktor (bajak & garu) + cangkul, ember & telur bebek indikator garam 3%, plastik pagar 70 cm, kotak dapog (opsional).
+- Penanaman: Caplak (Tegel/Legowo/SRI) atau Seeder, Rice Transplanter (opsional).
+- Pengelolaan Air: Pipa Pantau AWD (Pani Pipe 5 inci, 35-40 cm + kain kasa).
+- Nutrisi & Tanah: Bagan Warna Daun (BWD), PUTS / alat pH portabel.
+- Penyiangan: Landak (Rotary Weeder).
+- Pengendalian OPT & K3: Knapsack Sprayer + gelas takar, jaring serangga (sweep net), APD lengkap (wajib mutlak).
+- Panen & Pascapanen: Sabit bergerigi + terpal + Thresher atau Combine Harvester + lantai jemur/Dryer.
+
+
+[BAGIAN 10: METROLOGI LOKAL INDRAMAYU, AGROEKOLOGI LELEA & IRIGASI RENTANG]
+Satuan Luas Lahan Tradisional Indramayu:
+- 1 Bau (bahu/bouw) = 500 ubin/bata/ru = 7.031,25 m2 (praktik lapangan dibulatkan 7.000 m2 = 0,7 hektare; sebagian negosiasi 7.000-8.000 m2 / 0,7-0,8 ha). Perbedaan 1.000 m2 dapat mengubah volume panen hingga 12%.
+- Pecahan 1 Bau: 1 Iring = 1/4 bau (~1.700 m2, 125x14 m), 1 Paron = 1/2 iring (~890 m2), 1 Prowolon (~446 m2), 1 Ru/Ubin/Bata = 3,75 x 3,75 m = 14,0625 m2 (~14 m2).
+
+Tiga Tipologi Musim Tanam Indramayu:
+1. Musim Rendengan (MT 1, Nov-Mar / mulai Des): Curah hujan puncak, irigasi murah/minimal, tantangan kelembapan tinggi (RH), jamur/bakteri, dan pencucian N (leaching -> pecah dosis pupuk).
+2. Musim Gadu (Apr-Jul): Transisi kemarau, andalkan irigasi teknis, rawan cekaman air (water stress) pada primordia/malai (Jun-Jul) -> gabah hampa.
+3. Musim Sadon (MT 2 kemarau ekstrem, Mei-Jun puncak Sep atau Ags-Okt): Curah hujan < 30 mm/bulan, biaya pompa diesel melonjak, namun radiasi matahari maksimal -> fotosintesis & rendemen beras tinggi bila air terjaga.
+
+Agroekologi Kecamatan Lelea (Tamansari, Tunggulpayung, Langgeng Sari, Telaga Sari):
+- Elevasi datar 19,16 mdpl (kemiringan 0-2%), curah hujan rata-rata 1.683 mm/tahun, suhu makro 22,9-30 C (ekstrem 32,9-35 C).
+- Ordo tanah: Aluvial, Podsolik, Grumosol (dominan liat montmorilonit kembang-susut/vertik: lengket saat basah, retak dalam saat kemarau -> wajib bahan organik/jerami 5 t/ha).
+- Sistem Irigasi Rentang (Bendung Rentang / Sungai Cimanuk): Sistem 5 Golongan (selang giliran 15 hari). Debit nominal: petak 1,16 L/dtk/ha, tersier 1,46 L/dtk/ha, sekunder 1,62 L/dtk/ha. Kinerja saluran tersier di beberapa titik ~52,81% akibat sedimentasi & sempadan -> wilayah hilir (tail end) seperti sebagian Lelea rawan kekeringan -> sangat butuh irigasi hemat air AWD.
+- Tradisi Adat Ngarot (minggu ke-3 Desember di Lelea): Fungsi agronomis sebagai katalisator tanam serempak untuk memutus siklus hama penggerek batang & wereng, dikawal BPP Lelea & KTNA (musyawarah RDKK menjelang MT 2).
+
+[BAGIAN 11: VARIETAS UNGGUL INDRAMAYU, PERSEMAIAN PRESISI & JARWO 2:1]
+Perbandingan Varietas Unggul Spesifik Indramayu:
+- Gredel (Inbrida Lokal Indramayu): 95 HST, hasil tinggi, tahan HDB, tahan WBC, tahan rebah, tinggi 100 cm, nasi pulen.
+- Bojeng 03 (Lokal Cibatu x Boma): 95-105 HST, hasil tinggi, tahan WBC, tahan HDB, toleran kemarau.
+- Bongong (Lokal Desa Jengkok Kertasemaya, Longong x Kebo): umur moderat, hasil tinggi, tahan wereng cokelat.
+- Inpari 32 HDB: 120 HSS, potensi 8,42 ton/ha, tahan HDB patotipe III (cocok Rendengan/kresek), agak rentan WBC biotipe 1-3.
+- Inpari 33: 107 HSS, potensi 9,8 ton/ha, sangat tahan WBC biotipe 1-3 & tahan HDB, tahan rebah, pulen (pilihan utama saat rawan wereng).
+- Inpari 10 (108-116 hari) & Inpari 13 (103 hari): umur genjah untuk menghindari puncak ledakan hama akhir musim.
+- Padi Hibrida Mapan 05: potensi ekstra tinggi, tahan hama/penyakit umum, harga jual tinggi.
+- IF16 (Indonesia Farmer, Rekor MURI): genjah, potensi hingga 14 ton/ha, tahan WBC, penggerek batang & blast, pulen. IF17 (10 t/ha) & IF18 (9 t/ha).
+
+Persemaian (Pabinihan) & Jarwo 2:1:
+- Benih: 10-15 kg/bau (cadangan hingga 20 kg/bau; 20-25 kg/ha; SRI 5-7 kg/ha). Lokasi pabinihan dekat hulu-wotan (masuk air & drainase cepat). Luas bedengan 4% luas tanam (400 m2/ha), lebar 100-120 cm, parit 10 cm.
+- Seleksi larutan garam pekat (buang gabah mengapung) -> rendam air bersih/fungisida ringan/POC 24 jam -> peram karung goni basah 24 jam hingga sumihung (berkecambah) -> inokulasi pupuk hayati (misal Agrimeth 500g / 25 kg benih) -> tebar 50 g/m2. Umur 7 HSS (lahan miskin hara): 2,5 kg Urea + 2,5 kg SP-36. Pindah tanam (tandur) usia muda 15-21 HSS (jangan >25 hari).
+- Jajar Legowo 2:1 (20x10x40 cm): populasi ~333.333 rumpun/ha (+>30% vs Tegel 25x25 cm ~160.000 rumpun/ha), 100% efek tanaman pinggir (border effect), aerasi terbuka tekan WBC & blast, potensi naik hasil 12-50%.
+
+[BAGIAN 12: HET PUPUK SUBSIDI 2026, PUTS PER KECAMATAN INDRAMAYU & BWD]
+Kebijakan Subsidi Pupuk 2026 (e-RDKK & aplikasi iPubers berbasis KTP):
+- HET Subsidi 2026 (turun 20%): Urea Rp 1.800/kg, NPK Phonska Rp 1.840/kg.
+- Harga Non-Subsidi (pasar bebas): Urea ~Rp 7.600/kg, NPK Phonska ~Rp 8.600/kg. Jika gagal akses subsidi, biaya pupuk 1 bau melonjak dari ~Rp 728.000 menjadi ~Rp 3.240.000 (menggerus laba > Rp 2,5 juta/bau).
+
+Dosis Rekomendasi Per Bau (0,7 Ha) di Indramayu:
+- NPK Phonska: 200-210 kg/bau (4 sak @50 kg).
+- Urea: 140-175 kg/bau (3-3,5 sak @50 kg; simulasi RAB 4 sak / 200 kg).
+- Pengembalian jerami 5 t/ha sangat dianjurkan: jerami mengandung >80% serapan Kalium (substitusi KCl) + Silika (Si) untuk mengeraskan selubung batang agar tahan penggerek & rebah.
+
+Tabel PUTS BPTP per Kecamatan di Indramayu (Pupuk Tunggal kg/ha):
+- Gantar: Urea 200 (sedang) / 300 (tinggi), SP-36 50, KCl 50.
+- Kroya: Urea 175 / 250, SP-36 100, KCl 50.
+- Gabuswetan: Urea 250 / 300, SP-36 50, KCl 50.
+- Cikedung: Urea 200 / 300, SP-36 100, KCl 100.
+- Terisi: Urea 200 / 300, SP-36 50, KCl 100.
+- Lelea: Urea 250 (sedang) / 300 (tinggi), SP-36 50, KCl 50.
+(Jika pakai NPK Phonska, kurangi/tiadakan SP-36 & KCl tunggal secara proporsional).
+
+Sekuensial Pemupukan Per Bau & SOP BWD:
+- Tahap 1 Dasar (0-10 HST, fase lilir): 100-150 kg NPK Phonska/bau, dibenamkan/injak lumpur agar tidak menguap.
+- Tahap 2 Susulan I (21-25 HST, fase gumunda/anakan aktif): 50-100 kg NPK Phonska + 50 kg Urea/bau.
+- Tahap 3 Susulan II (35-45 HST, fase bunting/primordia): 50-100 kg Urea/bau (atau 50 kg Urea + 25 kg KCl). WAJIB cek BWD (10 rumpun acak diagonal, daun bendera/pucuk membelakangi matahari tiap 7-10 hari mulai 21-28 HST): rata-rata < 4 tambah Urea 50-75 kg/ha; rata-rata >= 4 STOP UREA (cegah sel tipis rawan WBC/jamur/rebah).
+
+[BAGIAN 13: KALIBRASI SEMPROT, SOP 0-100 HST, PHT DYMEX & TANAH SALIN]
+Kalibrasi Penyemprotan Presisi (Stomata):
+- Waktu ideal (stomata bawah daun terbuka maksimal): Pagi fajar - 09:00 WIB & Sore 15:30 - 17:00 WIB. Suhu <= 30 C, kelembapan 50-80%. Dilarang semprot terik siang (menguap sebelum terserap).
+- Untuk WBC di pangkal batang: arahkan nosel miring menerobos celah batang bawah, bukan kabut ke atas tajuk.
+- PANTANGAN KERAS 55-65 HST (Fase Antesis/Nyiram): DILARANG menyemprot cairan apa pun pukul 09:00-13:00 siang saat bunga/polen terbuka -> mencuci serbuk sari & memicu gabah hampa massal.
+- Pasca penyerbukan selesai (malai merunduk): ZPT Asam Giberelat (GA3, misal Gibgro) + foliar Gandasil B + fungisida AmistarTop (65 HST) untuk bobot & kilau gabah.
+
+Kronologi Protokol Agrikimia Indramayu (0-100 HST):
+- 0-1 HST: Moluskisida fentin asetat (Bentan/Bestnoid) di saluran cacing/genangan untuk Keong Mas; atau kultur teknis AWD macak-macak, umpan daun pepaya, & parit isolasi pinggir petak.
+- 7-10 HST (lilir): Herbisida selektif purna-tumbuh penoksulam / metil metsulfuron (Serendy, Nugrass, Ally Plus) atau 12 HST (Lindomin daun lebar / Nominee daun sempit) + pupuk dasar (+ Furadan/karbofuran bila perlu).
+- 15-20 HST: Penyiangan mekanis (ngarambet ngabaladah / garuk landak) + preventif penggerek batang (klorantraniliprol: Virtako/Incipio/Prevathon, atau dimehypo: Spontan).
+- 35-50 HST: Ngarambet mindo + preventif Blast/Kresek (Azoxystrobin + Difenoconazole: AmistarTop; atau Mancozeb + Tricyclazole: Envoy). Antisipasi Beluk & WBC (45-55 HST): triflumezopyrim (Pexalon) atau pymetrozine (Plenum) atau fipronil (Regent) — mencegah virus klowor (VKRT/kerdil hampa).
+- 70-90 HST (masak susu -> adonan -> beuneur): Walang sangit -> Beauveria bassiana atau insektisida kontak (BPMC/Mipcinta) pagi/senja. Tikus -> sanitasi, gropyokan, pengasapan belerang, rodentisida antikoagulan cholecalciferol (Selontra).
+- PHT DYMEX & Hayati Indramayu: Ledakan ngengat PBK dipicu transisi Apr-Mei (hujan 0-30 mm/minggu) & Sep-Okt. Jaga parasitoid telur (Tetrastichus schoenobii, Telenomus rowani, Trichogramma japonicum) dengan tidak semprot pestisida spektrum luas di awal vegetatif; pasang Light Trap 23 unit/ha; babat rendah & benamkan jerami untuk memutus diapause S. innotata. Ekstrak daun Mimba (Azadirachta indica) efektif untuk WBC.
+- Tanah Salin Pesisir & Lab Pemda Indramayu: Tarif uji lab Pemda: CaCO3 Rp 60rb, Clorida Rp 60rb, TSS Rp 12rb, EC Rp 15rb. Intervensi bioameliorant 2,5-7,5 t/ha + 400g Trichoderma sp. + rhizobakteri halotoleran menekan Bercak Coklat (16,7% -> 3,3%), Hawar Pelepah (24% -> 2,7%), dan Kresek.
+
+[BAGIAN 14: RAB PER BAU (0,7 HA) INDRAMAYU 2026 & COMBINE HARVESTER]
+Rincian RAB 1 Bau (0,7 Ha) Simulasi HET Subsidi 2026 (Asumsi Panen 4.500 kg GKP x Rp 6.500 = Rp 29.250.000):
+I. Pra-Tanam & Lahan:
+- Sewa lahan (opsional/musim): Rp 2.700.000 (sewa tahunan Indramayu: pesisir salin ~Rp 5 jt/bau/th, irigasi teknis pedalaman IP 200-300 Rp 8-12 jt/bau/th rata-rata Rp 9-10 jt/bau/th; Perda PDRD Sawah Teknis Rp 600/m2/th).
+- Benih 20 kg @ Rp 15.000: Rp 300.000.
+- Persemaian & pengecapan bibit: Rp 550.000.
+- Traktor bajak & rotari (1 bau): Rp 1.000.000 - Rp 1.100.000.
+- Perbaikan galengan & penggaruan: Rp 450.000.
+- Tandur borongan (1 bau): Rp 1.300.000.
+- Penyiangan gulma (matun/ngarambet): Rp 1.500.000.
+II. Nutrisi, Air & Obat:
+- Irigasi Rendengan (gravitasi): Rp 150.000 | Irigasi Sadon (pompa diesel): Rp 1.200.000.
+- Urea subsidi 200 kg (4 sak @Rp 1.800/kg): Rp 360.000.
+- NPK Phonska subsidi 200 kg (4 sak @Rp 1.840/kg): Rp 368.000.
+- Upah tabur pupuk (3 etape): Rp 300.000.
+- Obat/Agrikimia terpadu (insektisida, fungisida, ZPT, moluskisida): Rp 1.300.000 - Rp 1.840.000 (RAB: Rp 1.500.000).
+- Upah operator semprot (4-5 etape): Rp 600.000.
+III. Panen & Logistik:
+- Combine Harvester (1 bau): Rp 1.600.000 (menekan susut gabah ~300 kg/ha & hemat biaya Rp 1.255.000/ha; syarat mutlak keringkan lahan 10-15 hari pra-panen agar mesin tidak amblas di tanah liat).
+- Transportasi gabah ke jalan poros: Rp 1.200.000.
+
+Ringkasan Total Biaya & Laba Bersih 1 Bau (Omzet Rp 29.250.000 @4,5 ton x Rp 6.500):
+- A. Rendengan Lahan Milik Sendiri: Biaya Rp 11.378.000 -> Laba Bersih Rp 17.872.000 / bau.
+- B. Rendengan Lahan Sewa: Biaya Rp 14.078.000 -> Laba Bersih Rp 15.172.000 / bau.
+- C. Sadon (Pompa) Lahan Milik Sendiri: Biaya Rp 12.428.000 -> Laba Bersih Rp 16.822.000 / bau.
+- D. Sadon (Pompa) Lahan Sewa: Biaya Rp 15.128.000 -> Laba Bersih Rp 14.122.000 / bau.
+
+[BAGIAN 15: INVESTASI MODAL 90-100 JUTA, YARNEN, HPP BULOG & ASURANSI AUTP]
+Sistem Pembiayaan Lokal Indramayu (Yang Harus Dihindari):
+- Yarnen (Bayar Panen): Pinjaman modal/sewa dilunasi panen dengan bunga "tigabelasan" (+30%/musim) atau "limabelasan" (+50%/musim) = setara APR 90-150%/tahun! Gagal panen mengakumulasi utang.
+- Maro (bagi 2 / 50:50), Mertelu (bagi 3 / 67:33), Catu (6 banding 1 = 6/7 atau 85,7% pemilik/pemodal : 1/7 atau 14,3% penggarap), Mercuma. Risiko operasional sering dibebankan sepihak ke penggarap.
+- Modal Tunai Mandiri (Rp 90-100 jt): Menghapus Cost of Debt 30-50%, bebas jual GKP ke harga tertinggi tanpa terikat tengkulak.
+
+Peta Risiko Gagal Panen Indramayu & Jaring Pengaman:
+- Penyebab gagal panen historis: Kekeringan 79,8%, Hama/WBC 15,6%, Banjir 5,6%.
+- Volatilitas Harga GKP Indramayu: Pra-panen langka Rp 8.000-8.500/kg; panen raya oversupply turun ke Rp 5.000/kg (crash terburuk historis Rp 3.800/kg).
+- Tameng HPP Bulog: Harga Pembelian Pemerintah (Price Floor) resmi GKP = Rp 6.500/kg (mekanisme "jemput bola" posko Bulog + TNI).
+- Asuransi Usaha Tani Padi (AUTP): Premi ringan Rp 180.000/ha (3 bau / 2,1 ha = Rp 378.000). Klaim puso total Rp 6.000.000/ha (2,1 ha = Rp 12.600.000) + dana penyangga BTT Pemkab Indramayu Rp 6.000.000/ha.
+
+Simulasi Sensitivitas Investasi 3 Bau (2,1 Ha) Modal Awal Rp 100.000.000:
+- Total Biaya Terpakai: Rp 63.975.000 (termasuk sewa 3 bau Rp 10.800.000/musim + OPEX penuh), Sisa Buffer Cash: Rp 36.025.000.
+- Target Produksi: 15.000 kg GKP (5 ton/bau).
+- Skenario Pesimis (HPP Bulog Rp 6.500/kg): Omzet Rp 97.500.000 -> Laba Bersih Rp 33.525.000 (ROI 52,4%).
+- Skenario Normal (Rp 7.200/kg): Omzet Rp 108.000.000 -> Laba Bersih Rp 44.025.000 (ROI 68,8%).
+- Skenario Optimis (Rp 8.000/kg): Omzet Rp 120.000.000 -> Laba Bersih Rp 56.025.000 (ROI 87,5%).
+- Skenario Puso Total + AUTP: Klaim Rp 12.600.000 + Buffer Cash Rp 36.025.000 = dana terselamatkan Rp 48.625.000 untuk tanam ulang tanpa terjerat utang.

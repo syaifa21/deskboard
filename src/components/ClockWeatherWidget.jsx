@@ -16,8 +16,9 @@ import {
   Thermometer,
   ChevronRight,
 } from 'lucide-react';
-import { formatIndonesianDate } from '../utils/format';
+import { formatIndonesianDate, getSprayWindowStatus } from '../utils/format';
 import { describeWmoCode } from '../hooks/useDualWeather';
+import { usePrayerTimes, getNextPrayer, formatCountdown } from '../hooks/usePrayerTimes';
 
 function WeatherIcon({ icon, isDay, isNightTheme, className = 'w-5 h-5' }) {
   const colorClass = isNightTheme
@@ -46,10 +47,16 @@ export default React.memo(function ClockWeatherWidget({
   settings,
   weather,
   isNightTheme,
+  compact = false,
   onOpenStandby,
+  onOpenSettings,
 }) {
   const [now, setNow] = useState(() => new Date());
   const [weatherModalOpen, setWeatherModalOpen] = useState(false);
+  const [prayerModalOpen, setPrayerModalOpen] = useState(false);
+
+  const prayer = usePrayerTimes(settings.weatherLocations?.[0]);
+  const nextPrayer = getNextPrayer(prayer.timings, now);
 
   useEffect(() => {
     const intervalMs = settings.showSeconds ? 1000 : 15000;
@@ -67,7 +74,11 @@ export default React.memo(function ClockWeatherWidget({
   const colonDim = settings.showSeconds && now.getSeconds() % 2 === 1;
 
   return (
-    <section className="bento-card flex flex-col justify-between p-4 lg:p-5 h-full min-h-[210px] lg:min-h-0 relative overflow-hidden">
+    <section
+      className={`bento-card flex flex-col justify-start h-full relative overflow-hidden ${
+        compact ? 'p-2.5 sm:p-3 gap-2' : 'p-4 gap-2.5'
+      }`}
+    >
       {/* Lightweight radial glow (no expensive GPU blur filter) */}
       <div
         className="pointer-events-none absolute -top-20 -right-20 w-56 h-56 rounded-full"
@@ -111,7 +122,7 @@ export default React.memo(function ClockWeatherWidget({
           className="font-mono-num font-bold tracking-tight leading-none flex items-baseline select-none"
           style={{
             color: 'var(--accent-clock)',
-            fontSize: 'clamp(2.35rem, 3.6vw, 3.45rem)',
+            fontSize: compact ? 'clamp(2rem, 3.1vw, 2.85rem)' : 'clamp(2.35rem, 3.6vw, 3.45rem)',
           }}
         >
           <span>{hh}</span>
@@ -148,15 +159,39 @@ export default React.memo(function ClockWeatherWidget({
             }}
           />
         </div>
+
+        {/* Compact Next Prayer Time Strip (Click for 5-Time Popup) */}
+        {nextPrayer && (
+          <button
+            type="button"
+            onClick={() => setPrayerModalOpen(true)}
+            className="mt-2 inline-flex items-center justify-between w-full text-[11px] px-2.5 py-1 rounded-lg border transition hover:border-[var(--border-strong)] cursor-pointer"
+            style={{
+              backgroundColor: 'var(--bg-inset)',
+              borderColor: 'var(--border-subtle)',
+              color: 'var(--text-secondary)',
+            }}
+            title="Klik untuk lihat jadwal sholat 5 waktu (Kemenag RI)"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <Moon className="w-3 h-3" style={{ color: 'var(--accent-primary)' }} />
+              <strong style={{ color: 'var(--text-primary)' }}>{nextPrayer.label}</strong>
+              <span className="font-mono-num">{nextPrayer.time}</span>
+            </span>
+            <span className="font-mono-num text-[10px]" style={{ color: 'var(--accent-primary)' }}>
+              {formatCountdown(nextPrayer.diffMin)}
+            </span>
+          </button>
+        )}
       </div>
 
       {/* Compact Dual-Location Weather Pills (Click for Hourly Popup) */}
       <div className="grid grid-cols-2 gap-2.5">
-        {weather.locations.map((loc) => {
+        {weather.locations.map((loc, idx) => {
           const info = describeWmoCode(loc.weatherCode);
           const hasData = typeof loc.temp === 'number';
           const highRainRisk = (loc.rainChance ?? 0) >= 40;
-          const isSawahLoc = loc.id === 'indramayu';
+          const isSawahLoc = idx === 1;
 
           return (
             <button
@@ -179,18 +214,12 @@ export default React.memo(function ClockWeatherWidget({
                     {hasData ? `${loc.temp}°` : '--'}
                   </span>
                   <span
-                    className={`inline-flex items-center gap-0.5 text-[10px] font-mono-num font-semibold px-1.5 py-0.5 rounded ${
-                      isNightTheme
-                        ? ''
-                        : highRainRisk
-                          ? 'bg-sky-500/20 text-sky-300'
-                          : 'bg-slate-500/15 text-slate-300'
-                    }`}
-                    style={
-                      isNightTheme
-                        ? { backgroundColor: 'var(--glow-primary)', color: 'var(--accent-primary)' }
-                        : undefined
-                    }
+                    className="inline-flex items-center gap-0.5 text-[10px] font-mono-num font-semibold px-1.5 py-0.5 rounded border"
+                    style={{
+                      backgroundColor: 'var(--bg-card)',
+                      borderColor: highRainRisk ? 'var(--accent-weather)' : 'var(--border-subtle)',
+                      color: highRainRisk ? 'var(--accent-weather)' : 'var(--text-secondary)',
+                    }}
                   >
                     <Droplets className="w-2.5 h-2.5" />
                     {hasData ? `${loc.rainChance}%` : '-'}
@@ -214,6 +243,86 @@ export default React.memo(function ClockWeatherWidget({
         })}
       </div>
 
+      {/* Indikator Aman Semprot Real-Time (Cuaca Sawah + Jam Stomata) */}
+      {(() => {
+        const sawahLoc = weather.locations?.[1] || weather.locations?.[0];
+        const spray = getSprayWindowStatus(sawahLoc, now);
+        const color =
+          spray.status === 'safe'
+            ? 'var(--accent-sawah)'
+            : spray.status === 'avoid'
+              ? 'var(--accent-danger)'
+              : 'var(--accent-primary)';
+        return (
+          <div
+            className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg border text-[10px]"
+            style={{
+              backgroundColor: 'var(--bg-inset)',
+              borderColor: 'var(--border-subtle)',
+            }}
+            title={spray.detail}
+          >
+            <span className="font-semibold truncate" style={{ color }}>
+              {spray.status === 'safe' ? '✅' : spray.status === 'avoid' ? '⛔' : '⏳'} {spray.label}
+            </span>
+            <span className="shrink-0 font-mono-num" style={{ color: 'var(--text-muted)' }}>
+              {sawahLoc?.name || 'Sawah'}
+            </span>
+          </div>
+        );
+      })()}
+
+      {/* Prayer Times 5-Waktu Popup Modal */}
+      {prayerModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4"
+          onClick={() => setPrayerModalOpen(false)}
+        >
+          <div
+            className="bento-card w-full max-w-sm p-5 flex flex-col gap-3.5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div>
+                <h3 className="font-display text-base font-semibold">Jadwal Sholat Hari Ini</h3>
+                <p className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
+                  {prayer.locationName} · Metode Kemenag RI
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPrayerModalOpen(false)}
+                className="p-1.5 opacity-70 hover:opacity-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              {prayer.schedule.map((item) => {
+                const isNext = nextPrayer && nextPrayer.key === item.key && !nextPrayer.tomorrow;
+                return (
+                  <div
+                    key={item.key}
+                    className="bento-inset px-3.5 py-2.5 flex items-center justify-between border"
+                    style={{
+                      borderColor: isNext ? 'var(--accent-primary)' : 'var(--border-subtle)',
+                      backgroundColor: isNext ? 'var(--glow-primary)' : 'var(--bg-inset)',
+                    }}
+                  >
+                    <span className="text-xs font-semibold" style={{ color: isNext ? 'var(--accent-primary)' : 'var(--text-primary)' }}>
+                      {item.label}
+                      {isNext && <span className="text-[10px] font-normal ml-2">({formatCountdown(nextPrayer.diffMin)})</span>}
+                    </span>
+                    <span className="font-mono-num text-sm font-bold">{item.time}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Weather Detail Popup Modal */}
       {weatherModalOpen && (
         <div
@@ -235,6 +344,20 @@ export default React.memo(function ClockWeatherWidget({
                 </p>
               </div>
               <div className="flex items-center gap-2">
+                {onOpenSettings && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setWeatherModalOpen(false);
+                      onOpenSettings();
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs border cursor-pointer"
+                    style={{ borderColor: 'var(--border-subtle)', backgroundColor: 'var(--bg-inset)' }}
+                  >
+                    <MapPin className="w-3.5 h-3.5" />
+                    Atur Titik
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={weather.refresh}
@@ -256,10 +379,10 @@ export default React.memo(function ClockWeatherWidget({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {weather.locations.map((loc) => {
+              {weather.locations.map((loc, idx) => {
                 const info = describeWmoCode(loc.weatherCode);
                 const hasData = typeof loc.temp === 'number';
-                const isSawahLoc = loc.id === 'indramayu';
+                const isSawahLoc = idx === 1;
 
                 return (
                   <div key={loc.id} className="bento-inset p-4 flex flex-col gap-3">
@@ -272,8 +395,8 @@ export default React.memo(function ClockWeatherWidget({
                           />
                           <span className="font-display text-sm font-semibold">{loc.name}</span>
                         </div>
-                        <span className="text-[11px]" style={{ color: 'var(--text-muted)' }}>
-                          {loc.role}
+                        <span className="text-[11px] block" style={{ color: 'var(--text-muted)' }}>
+                          {loc.role} · <span className="font-mono-num">{Number(loc.lat).toFixed(4)}, {Number(loc.lon).toFixed(4)}</span>
                         </span>
                       </div>
                       {hasData && (

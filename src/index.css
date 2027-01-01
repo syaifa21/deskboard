@@ -1,46 +1,92 @@
 @import "tailwindcss";
 
+/* 1. Deep Forest / Tactical OLED Dark Theme (Default) */
 :root,
-[data-theme="ambient"] {
-  --bg-canvas: #090c11;
-  --bg-card: #11161f;
-  --bg-card-elevated: #161d29;
-  --bg-inset: #0b0f16;
-  --border-subtle: rgba(148, 163, 184, 0.12);
-  --border-strong: rgba(148, 163, 184, 0.24);
-  --text-primary: #f4f6fa;
-  --text-secondary: #9aa5b6;
-  --text-muted: #647084;
-  --accent-clock: #f8fafc;
+[data-theme="dark"] {
+  --bg-canvas: #0b0f14;
+  --bg-card: #131a22;
+  --bg-card-elevated: #1a232e;
+  --bg-inset: #0e141b;
+  --border-subtle: rgba(148, 163, 184, 0.14);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --text-primary: #eef2f7;
+  --text-secondary: #9aa7ba;
+  --text-muted: #6b7a90;
+  --accent-clock: #f1f5f9;
   --accent-primary: #f59e0b;
-  --accent-sawah: #10b981;
+  --accent-sawah: #22c55e;
   --accent-weather: #38bdf8;
   --accent-danger: #f43f5e;
   --accent-rent: #a78bfa;
-  --glow-primary: rgba(245, 158, 11, 0.08);
-  --slider-track: #1e2736;
-  --slider-thumb: #10b981;
+  --glow-primary: rgba(245, 158, 11, 0.11);
+  --slider-track: #1e293b;
+  --slider-thumb: #22c55e;
 }
 
-[data-theme="oled-night"] {
-  --bg-canvas: #000000;
-  --bg-card: #050301;
-  --bg-card-elevated: #0c0703;
-  --bg-inset: #000000;
-  --border-subtle: rgba(217, 119, 6, 0.18);
-  --border-strong: rgba(245, 158, 11, 0.34);
-  --text-primary: #f59e0b;
-  --text-secondary: #b45309;
-  --text-muted: #78350f;
-  --accent-clock: #fbbf24;
-  --accent-primary: #d97706;
-  --accent-sawah: #d97706;
-  --accent-weather: #f59e0b;
-  --accent-danger: #ea580c;
-  --accent-rent: #b45309;
-  --glow-primary: rgba(217, 119, 6, 0.06);
-  --slider-track: #1f1105;
-  --slider-thumb: #f59e0b;
+/* 2. Light Bento Theme (Kantor) — bersih & nyaman di dalam ruangan */
+[data-theme="light"] {
+  --bg-canvas: #eef1f6;
+  --bg-card: #f8fafc;
+  --bg-card-elevated: #ffffff;
+  --bg-inset: #e7ecf3;
+  --border-subtle: rgba(15, 23, 42, 0.09);
+  --border-strong: rgba(15, 23, 42, 0.18);
+  --text-primary: #1e293b;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --accent-clock: #0f172a;
+  --accent-primary: #b87a1c;
+  --accent-sawah: #238866;
+  --accent-weather: #2a7aad;
+  --accent-danger: #bf4b5e;
+  --accent-rent: #715cb4;
+  --glow-primary: rgba(184, 122, 28, 0.10);
+  --slider-track: #d4dce8;
+  --slider-thumb: #238866;
+}
+
+/* 3. Outdoor / High-Contrast Field Mode — wajib untuk terik matahari pematang sawah */
+[data-theme="outdoor"] {
+  --bg-canvas: #f1f5f9;
+  --bg-card: #ffffff;
+  --bg-card-elevated: #ffffff;
+  --bg-inset: #e2e8f0;
+  --border-subtle: #cbd5e1;
+  --border-strong: #94a3b8;
+  --text-primary: #0f172a;
+  --text-secondary: #1e293b;
+  --text-muted: #334155;
+  --accent-clock: #020617;
+  --accent-primary: #b45309;
+  --accent-sawah: #15803d;
+  --accent-weather: #0369a1;
+  --accent-danger: #be123c;
+  --accent-rent: #6d28d9;
+  --glow-primary: rgba(180, 83, 9, 0.12);
+  --slider-track: #cbd5e1;
+  --slider-thumb: #15803d;
+}
+
+/* 4. Earthy Agri-Modern — nuansa hangat kertas jurnal lapangan & hijau padi */
+[data-theme="earthy"] {
+  --bg-canvas: #f7f6f2;
+  --bg-card: #fcfbf9;
+  --bg-card-elevated: #ffffff;
+  --bg-inset: #efede6;
+  --border-subtle: #e5e2dc;
+  --border-strong: #cdc7bc;
+  --text-primary: #1f291e;
+  --text-secondary: #3f4a3c;
+  --text-muted: #5c6658;
+  --accent-clock: #172116;
+  --accent-primary: #b45309;
+  --accent-sawah: #2d5a27;
+  --accent-weather: #2b6cb0;
+  --accent-danger: #b91c1c;
+  --accent-rent: #7c3aed;
+  --glow-primary: rgba(180, 83, 9, 0.11);
+  --slider-track: #dcd7cc;
+  --slider-thumb: #2d5a27;
 }
 
 * {
@@ -70,23 +116,59 @@ body,
 .bento-card {
   background-color: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  border-radius: 1.25rem;
+  border-radius: 0.95rem;
+  min-width: 0;
+}
+
+[data-theme="light"] .bento-card {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+[data-theme="outdoor"] .bento-card {
+  border-width: 1.5px;
+  box-shadow: none;
+}
+
+[data-theme="outdoor"] .bento-inset {
+  border-width: 1.5px;
+}
+
+[data-theme="outdoor"] .font-mono-num {
+  font-weight: 600;
+}
+
+[data-theme="earthy"] .bento-card {
+  box-shadow: 0 1px 3px rgba(45, 90, 39, 0.05);
+}
+
+[data-density="compact"] .bento-card {
+  border-radius: 0.85rem;
 }
 
 .bento-inset {
   background-color: var(--bg-inset);
   border: 1px solid var(--border-subtle);
-  border-radius: 0.875rem;
+  border-radius: 0.65rem;
+}
+
+[data-theme="light"] .bg-black\/80,
+[data-theme="outdoor"] .bg-black\/80,
+[data-theme="earthy"] .bg-black\/80 {
+  background-color: rgba(15, 23, 42, 0.42);
+}
+
+[data-theme="light"] .bg-black\/85 {
+  background-color: rgba(15, 23, 42, 0.48);
 }
 
 select option {
-  background-color: #0e131b;
-  color: #f4f6fa;
+  background-color: #121721;
+  color: #e8edf5;
 }
 
-[data-theme="oled-night"] select option {
-  background-color: #050505;
-  color: var(--text-primary);
+[data-theme="light"] select option {
+  background-color: #f8fafc;
+  color: #1e293b;
 }
 
 /* Custom sleek range slider */
@@ -109,7 +191,7 @@ input[type="range"].desk-slider::-webkit-slider-thumb {
   border-radius: 9999px;
   background: var(--slider-thumb);
   border: 2px solid var(--bg-card);
-  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.18);
+  box-shadow: 0 0 0 2px rgba(52, 168, 130, 0.18);
   transition: transform 0.15s ease;
 }
 
@@ -138,4 +220,18 @@ input[type="range"].desk-slider::-moz-range-thumb {
 .slim-scroll::-webkit-scrollbar-thumb {
   background: var(--border-strong);
   border-radius: 9999px;
+}
+
+/* Mode Privasi 1-Klik: ganti nominal rupiah dengan bintang Rp****** (tanpa blur) */
+[data-privacy="true"] .privacy-val {
+  font-size: 0 !important;
+  letter-spacing: 0 !important;
+  line-height: normal !important;
+}
+[data-privacy="true"] .privacy-val::after {
+  content: "Rp******";
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  font-weight: 700;
 }
